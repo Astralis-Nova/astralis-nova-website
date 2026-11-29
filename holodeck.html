@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.60</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.61</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
-import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.60';
+import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.61';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.38';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.60';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.61';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -474,13 +474,12 @@ knowledgeInk.font='42px system-ui';
 knowledgeInk.fillStyle='#8bdeea';knowledgeInk.font='34px system-ui';
 knowledgeInk.fillText('Select to listen',48,508);
 const knowledgeTexture=new T.CanvasTexture(knowledgeCanvas);knowledgeTexture.colorSpace=T.SRGBColorSpace;
-// Facing out toward +Z, the right-hand outer door leaf travels toward -X.
-const knowledgeDoor=outerAirlock.panels.find(p=>p.side===-1).panel;
-const knowledgeHousing=new T.Mesh(new T.BoxGeometry(.98,.58,.09),airlockFrameMat);
-knowledgeDoor.add(knowledgeHousing);knowledgeHousing.position.set(0,1.6,-.40);
-const knowledgeScreen=new T.Mesh(new T.PlaneGeometry(.94,.529),new T.MeshBasicMaterial({map:knowledgeTexture,toneMapped:false}));
-knowledgeHousing.add(knowledgeScreen);knowledgeScreen.position.z=-.048;
-knowledgeScreen.rotation.y=Math.PI;knowledgeScreen.userData.knowledge=true;
+// The fixed starboard passage wall is on the right when walking toward the deck.
+const knowledgeHousing=shipMesh(new T.BoxGeometry(.53,.32,.035),airlockFrameMat,-1.7025,1.54,12.49);
+knowledgeHousing.rotation.y=Math.PI/2;
+const knowledgeScreen=new T.Mesh(new T.PlaneGeometry(.49,.276),new T.MeshBasicMaterial({map:knowledgeTexture,toneMapped:false}));
+knowledgeHousing.add(knowledgeScreen);knowledgeScreen.position.z=.019;
+knowledgeScreen.userData.knowledge=true;
 const targets=[knowledgeScreen];for(const door of airlockDoors)targets.push(door.hit);for(const [index,st] of scienceStations.entries()){targets.push(st.hit);const seatHit=new T.Mesh(new T.BoxGeometry(.64,.64,.49),new T.MeshBasicMaterial({visible:false}));seatHit.position.set(0,.75,.035);seatHit.userData={seatIndex:index};st.chair.add(seatHit);targets.push(seatHit);}
 const musicHit=new T.Mesh(new T.SphereGeometry(.82,20,12),new T.MeshBasicMaterial({visible:false}));musicHit.userData={musicConsole:true};holo.add(musicHit);targets.push(musicHit);
 const musicBaseHit=new T.Mesh(new T.CylinderGeometry(1.49,1.65,1.07,24),new T.MeshBasicMaterial({visible:false}));musicBaseHit.position.y=.535;musicBaseHit.userData={musicConsole:true};musicAssembly.add(musicBaseHit);targets.push(musicBaseHit);
@@ -754,7 +753,7 @@ function paint(m,txt,accent='#c2a5ff',kind='pill'){
 }
 const title=tile(1.02,.15,-.23,.46);paint(title,'ASTRALIS NOVA • NEXUS','#dfcaff','text');
 const exitTile=tile(.46,.15,.53,.46,{exitVR:true});paint(exitTile,'EXIT VR','#ff9aaf');
-const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.60','#b6dcfa','text');
+const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.61','#b6dcfa','text');
 const updatePanel=tile(1.45,.13,0,.14);paint(updatePanel,'NEXUS READY','#b6dcfa','text');
 const transcript=tile(1.80,.66,0,-1.45);transcript.material.map.image.width=1024;transcript.material.map.image.height=360;
 function paintTranscript(message){
@@ -1633,7 +1632,7 @@ async function syncScene(manual=true){
  const next=data.objects.filter(o=>!(o.type==='sphere'&&o.color.toLowerCase()==='#89dfff')).map(o=>{const m=new T.Mesh(o.type==='sphere'?new T.SphereGeometry(o.size,24,16):new T.BoxGeometry(o.size,o.size,o.size),new T.MeshStandardMaterial({color:o.color,emissive:o.color,emissiveIntensity:.25}));m.position.fromArray(o.position);return m;});
  for(const child of [...liveGroup.children]){liveGroup.remove(child);child.geometry.dispose();child.material.dispose();}
  if(next.length)liveGroup.add(...next);novaHome.fromArray(data.nova.position);nova.scale.setScalar(data.nova.scale);sky.material.color.set(data.starColor);if(nativeWorld||onToon)bridgeBackground.set(data.background);else scene.background.set(data.background);
- liveRevision=data.revision;setText(note,'V036.1.60 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
+ liveRevision=data.revision;setText(note,'V036.1.61 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
  }catch(e){if(manual||!liveRevision)setText(updatePanel,'UPDATE FAILED - RETRY');console.warn('Scene update',e);}finally{syncing=false;}
 }
 
