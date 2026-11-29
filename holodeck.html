@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.49</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.50</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.38';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.38';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.49';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.50';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -697,7 +697,7 @@ function paint(m,txt,accent='#c2a5ff',kind='pill'){
 }
 const title=tile(1.02,.15,-.23,.46);paint(title,'ASTRALIS NOVA • NEXUS','#dfcaff','text');
 const exitTile=tile(.46,.15,.53,.46,{exitVR:true});paint(exitTile,'EXIT VR','#ff9aaf');
-const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.49','#b6dcfa','text');
+const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.50','#b6dcfa','text');
 const updatePanel=tile(1.45,.13,0,.14);paint(updatePanel,'NEXUS READY','#b6dcfa','text');
 const transcript=tile(1.80,.66,0,-1.45);transcript.material.map.image.width=1024;transcript.material.map.image.height=360;
 function paintTranscript(message){
@@ -747,12 +747,50 @@ function setNexusStatus(message){paint(updatePanel,message,'#b6dcfa','text');}
 function pick(i){selected=i;expanded=false;armed=null;armedUntil=0;confirmLabel.visible=false;refreshNexus();setNexusStatus('SELECTED • '+choices[i].name);}
 function stopVoice(){if(recognition){const active=recognition;recognition=null;try{active.abort()}catch(e){}}}
 let guideVoice=true,guideSpeaking=false;
-function speakNova(message){lastNovaMessage=message;status.textContent=message;paintTranscript(message);if(nexus.visible)setNexusStatus('NOVA GUIDE');if(!guideVoice||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang='en-US';u.rate=.94;const voices=speechSynthesis.getVoices();const v=voices.find(v=>v.lang==='en-US'&&/female|zira|samantha|jenny/i.test(v.name));if(v)u.voice=v;u.onstart=()=>guideSpeaking=true;u.onend=u.onerror=()=>guideSpeaking=false;speechSynthesis.speak(u);}catch(e){guideSpeaking=false;}}
+const voiceClips=fetch('/assets/nova/voice-cues.json?v=50').then(r=>r.json()).catch(()=>({}));
+let voiceContext=null,voiceSource=null,voiceSequence=0;
+function unlockVoiceAudio(){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return;
+ try{voiceContext??=new AC();if(voiceContext.state==='suspended')voiceContext.resume().catch(()=>{});}catch{}
+}
+window.addEventListener('click',unlockVoiceAudio,{capture:true});
+function cancelNovaAudio(){
+ voiceSequence++;
+ if(voiceSource){voiceSource.onended=null;try{voiceSource.stop();}catch{}voiceSource.disconnect();voiceSource=null;}
+ window.speechSynthesis?.cancel();guideSpeaking=false;
+}
+async function speakNova(message){
+ lastNovaMessage=message;status.textContent=message;paintTranscript(message);
+ if(nexus.visible)setNexusStatus('NOVA GUIDE');
+ cancelNovaAudio();
+ if(!guideVoice)return;
+ const sequence=voiceSequence;
+ const clip=(await voiceClips)[message];
+ if(sequence!==voiceSequence)return;
+ if(clip&&voiceContext?.state==='running'){
+   try{
+     const bytes=Uint8Array.from(atob(clip),c=>c.charCodeAt(0));
+     const buffer=await voiceContext.decodeAudioData(bytes.buffer);
+     if(sequence!==voiceSequence)return;
+     const source=voiceContext.createBufferSource();source.buffer=buffer;source.connect(voiceContext.destination);
+     source.onended=()=>{source.disconnect();if(source===voiceSource){guideSpeaking=false;voiceSource=null;}};
+     source.start();voiceSource=source;guideSpeaking=true;return;
+   }catch{}
+ }
+ if(sequence!==voiceSequence||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+ try{
+   const u=new SpeechSynthesisUtterance(message);u.lang='en-US';u.rate=.94;
+   u.onstart=()=>{if(sequence===voiceSequence)guideSpeaking=true;};
+   u.onend=u.onerror=()=>{if(sequence===voiceSequence)guideSpeaking=false;};
+   speechSynthesis.speak(u);
+ }catch{guideSpeaking=false;}
+}
 const guideDescriptions=vrWorlds.toon.regions.map(r=>r.description);
 function activeWorld(){return onToon?vrWorlds.toon:nativeWorld?.world||null;}
 function describeWorld(){return onToon?guideDescriptions[toonLevel]:nativeWorld?.region.description||'You are aboard the Astralis exploration starship. Choose a world inside Nova to travel without leaving VR.';}
 function guideAction(action){
- if(action==='voice'){guideVoice=!guideVoice;if(!guideVoice){window.speechSynthesis?.cancel();guideSpeaking=false;setNexusStatus('GUIDE VOICE OFF');}else speakNova('Nova guide voice enabled.');return;}
+ if(action==='voice'){guideVoice=!guideVoice;if(!guideVoice){cancelNovaAudio();setNexusStatus('GUIDE VOICE OFF');}else speakNova('Nova guide voice enabled.');return;}
  if(action==='back'){closePage();if(onToon)switchToon(false);else if(nativeWorld)switchNativeWorld(null);else if(currentView().getWorldPosition(new T.Vector3()).z>9.05){goToShipDeck(false);return;}else showNexus(false);speakNova('Welcome aboard the Astralis.');return;}
  if(action==='describe'){speakNova(describeWorld());return;}
  if(action==='original'){const world=activeWorld();if(world)openPage(world.path);else speakNova('Choose a planet first to read its original page.');return;}
@@ -790,9 +828,9 @@ function runCommand(raw){const q=raw.toLowerCase().replace(/['’]/g,'').replace
  if(/where am i|about|tell me|what is|describe/.test(q)){speakNova(describeWorld());return;}
  if(/original page|read page/.test(q)){guideAction('original');return;}
  if(/voice on|\bunmute\b/.test(q)){guideVoice=true;speakNova('Nova guide voice enabled.');return;}
- if(/voice off|\bmute\b/.test(q)){guideVoice=false;window.speechSynthesis?.cancel();guideSpeaking=false;setNexusStatus('GUIDE VOICE OFF');return;}
+ if(/voice off|\bmute\b/.test(q)){guideVoice=false;cancelNovaAudio();setNexusStatus('GUIDE VOICE OFF');return;}
  const destination=Object.values(vrWorlds).find(w=>w.aliases.some(alias=>(' '+q+' ').includes(' '+alias+' ')));
- if(destination){const region=destination.id==='fathers'&&/lazarus|bethany/.test(q)?1:destination.id==='wild'&&/jimmi/.test(q)?1:destination.id==='rainbow'&&/aboard|board|ark/.test(q)?2:destination.id==='rainbow'&&/shore/.test(q)?1:0;travelWorld(destination.id,region);return;}
+ if(destination){const region=destination.id==='fathers'&&/lazarus|bethany/.test(q)?1:destination.id==='wild'&&/jimmi/.test(q)?1:destination.id==='rainbow'&&/aboard|board|ark/.test(q)?2:destination.id==='rainbow'&&/shore/.test(q)?1:0;if(onTransportPad){if(!beamFrom){beamFrom=activeWorld()?.id||'dock';beamDestination={id:destination.id,region};beamStarted=performance.now()*.001;}}else travelWorld(destination.id,region);return;}
  if(/shore/.test(q)&&nativeWorld?.world.id==='rainbow'){setNativeRegion(1);return;}
  if(/garden/.test(q)&&nativeWorld?.world.id==='fathers'){setNativeRegion(0);return;}
  if(/ocean|underwater|burrow|underground|desert|surface|orbit/.test(q)){const region=/ocean|underwater/.test(q)?3:/burrow|underground/.test(q)?2:/desert|surface/.test(q)?1:0;travelWorld('toon',region);return;}
@@ -814,7 +852,7 @@ function handleWakeSpeech(spoken){
  if(guideSpeaking||window.speechSynthesis?.speaking)return;
  const words=spoken.toLowerCase().trim();
  const prefix=/^(?:nexus|nova|astralis|computer)\b[\s,:.!?-]*/i.exec(words);
- if(!prefix && performance.now()>=wakeDeadline)return;
+ if(!prefix && performance.now()>=wakeDeadline && !(onTransportPad&&(/^(?:transport|beam|take) me to\b/i.test(words)||Object.values(vrWorlds).some(w=>w.aliases.includes(words.replace(/[.!?]$/,''))))))return;
  const command=(prefix?words.slice(prefix[0].length):words).trim();
  if(!command){wakeDeadline=performance.now()+8000;setNexusStatus('LISTENING');speakNova('Listening.');return;}
  wakeDeadline=0;
@@ -845,6 +883,7 @@ function startLocalVoice(wakeMode=false){
  })().catch(e=>fail(e.name==='NotAllowedError'?'MIC BLOCKED • CHECK QUEST PERMISSIONS':'LOCAL VOICE UNAVAILABLE • TYPE BELOW'));
 }
 function startVoice(){
+ unlockVoiceAudio();
  if(recognition?.wakeMode){wakeDeadline=performance.now()+8000;speakNova('Listening.');return;}
  if(recognition){stopVoice();setNexusStatus('VOICE STOPPED');return;}
  window.speechSynthesis?.cancel();guideSpeaking=false;
@@ -1389,20 +1428,13 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
  trim.rotation.x=Math.PI/2;
  trim.position.y=.105;
  transporter.add(trim);
- const beamPanel=new T.Group();
- beamPanel.position.set(0,1.2,-1.08);
- transporter.add(beamPanel);
- const beamButton=tile(1.15,.22,0,0);
- beamButton.userData.beam=true;
- beamPanel.add(beamButton);
- const beamPreview=new T.Mesh(new T.PlaneGeometry(.72,.45),new T.MeshBasicMaterial({
-   map:loader.load(vrWorlds.first.regions[0].art,tex=>{tex.colorSpace=T.SRGBColorSpace;}),
-   side:T.DoubleSide}));
- beamPreview.position.y=.38;
- beamPanel.add(beamPreview);
- const beamPost=new T.Mesh(new T.CylinderGeometry(.055,.08,1.14,16),platform.material);
- beamPost.position.set(0,.58,-1.08);
- transporter.add(beamPost);
+ const transporterTube=new T.Mesh(new T.CylinderGeometry(1.09,1.09,2.5,64,1,true),
+   new T.MeshBasicMaterial({color:0x75dbff,transparent:true,opacity:.07,side:T.DoubleSide,depthWrite:false}));
+ transporterTube.position.y=1.3;
+ transporter.add(transporterTube);
+ const transporterCrown=trim.clone();
+ transporterCrown.position.y=2.55;
+ transporter.add(transporterCrown);
  const streakPoints=[];
  for(let i=0;i<32;i++){
    const angle=i*2.4,x=Math.cos(angle),z=Math.sin(angle);
@@ -1413,26 +1445,20 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
  streakGeometry.setAttribute('position',new T.Float32BufferAttribute(streakPoints,3));
  const streaks=new T.LineSegments(streakGeometry,new T.LineBasicMaterial({color:0xc4e4ec,transparent:true,opacity:.75}));
  transporter.add(streaks);
- let beamFrom=null,beamStarted=0,beamLabel='';
+ let beamFrom=null,beamStarted=0,beamDestination=null,onTransportPad=false;
  const beamEye=new T.Vector3();
  function updateTransporter(t){
    const world=activeWorld()?.id||'dock';
    transporter.visible=world==='dock'||world==='first';
-   if(!transporter.visible){beamFrom=null;beamPanel.visible=false;return;}
+   if(!transporter.visible){beamFrom=null;onTransportPad=false;return;}
    const atDock=world==='dock';
    transporter.position.set(atDock?2.8:0,0,atDock?17:6);
    transporter.rotation.y=atDock?Math.PI:0;
    currentView().getWorldPosition(beamEye);
    const near=Math.hypot(beamEye.x-transporter.position.x,beamEye.z-transporter.position.z)<1.48;
-   const label=near?(atDock?'ENERGIZE • FIRST ORBIT':'ENERGIZE • SPACE DOCK'):(atDock?'FIRST ORBIT TRANSPORTER':'SPACE DOCK TRANSPORTER');
-   if(label!==beamLabel){paint(beamButton,label);beamLabel=label;}
-   beamPanel.visible=true;
-   beamButton.userData.ready=near&&!beamFrom;
-   beamPreview.visible=atDock&&near;
-   if(beamPreview.visible&&!beamPreview.userData.announced){
-     speakNova('First Orbit. Orbital archive landing pad. Select Energize when ready.');
-   }
-   beamPreview.userData.announced=beamPreview.visible;
+   if(near&&!onTransportPad)speakNova("Transporter ready. I can take you to First Orbit, Scripture Nexus, Emerald Wisdom, Toon Planet, Rainbow Promise, Father's House, Faith Stories, or Wild Encounters. Which world would you like?");
+   onTransportPad=near;
+   transporterTube.material.opacity=near?.14:.07;
    streaks.visible=beamFrom===world;
    if(!streaks.visible){beamFrom=null;return;}
    const progress=Math.min(1,(t-beamStarted)/.65);
@@ -1441,11 +1467,11 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
    if(progress<1)return;
    beamFrom=null;
    streaks.visible=false;
-   if(atDock)travelWorld('first');
+   if(beamDestination)travelWorld(beamDestination.id,beamDestination.region);
    else{switchNativeWorld(null);placeWithHeight([2.8,0,17]);}
  }
 
- function activeTargets(){const modal=layoutReportPanel.visible?layoutReportTargets:layoutPanel.visible?layoutTargets.filter(m=>m.visible):sciencePanel.visible?scienceTargets.filter(m=>m.visible&&(m!==scienceRadar||currentRole==='Stellar Cartography')):musicPanel.visible?musicTargets.filter(m=>m.visible):pageGroup.visible?pageControls:orbPrompt.visible?promptButtons:nexus.visible?nexusTargets.filter(m=>m.visible):null;if(modal)return nova.visible?[...modal,novaHit]:modal;const beamTargets=transporter.visible&&beamButton.userData.ready?[beamButton]:[];return (onToon||nativeWorld)?[...beamTargets,novaHit,...(nativeWorld?.exhibits||[])]:[...beamTargets,...targets,...benchLayouts.map(st=>st.hit),...finderHitTargets];}
+ function activeTargets(){const modal=layoutReportPanel.visible?layoutReportTargets:layoutPanel.visible?layoutTargets.filter(m=>m.visible):sciencePanel.visible?scienceTargets.filter(m=>m.visible&&(m!==scienceRadar||currentRole==='Stellar Cartography')):musicPanel.visible?musicTargets.filter(m=>m.visible):pageGroup.visible?pageControls:orbPrompt.visible?promptButtons:nexus.visible?nexusTargets.filter(m=>m.visible):null;if(modal)return nova.visible?[...modal,novaHit]:modal;return (onToon||nativeWorld)?[novaHit,...(nativeWorld?.exhibits||[])]:[...targets,...benchLayouts.map(st=>st.hit),...finderHitTargets];}
 const orbPrompt=new T.Group();scene.add(orbPrompt);orbPrompt.visible=false;
 const promptButtons=[];
 function promptTile(w,h,x,y,action,caption){
@@ -1510,7 +1536,7 @@ async function syncScene(manual=true){
  const next=data.objects.filter(o=>!(o.type==='sphere'&&o.color.toLowerCase()==='#89dfff')).map(o=>{const m=new T.Mesh(o.type==='sphere'?new T.SphereGeometry(o.size,24,16):new T.BoxGeometry(o.size,o.size,o.size),new T.MeshStandardMaterial({color:o.color,emissive:o.color,emissiveIntensity:.25}));m.position.fromArray(o.position);return m;});
  for(const child of [...liveGroup.children]){liveGroup.remove(child);child.geometry.dispose();child.material.dispose();}
  if(next.length)liveGroup.add(...next);novaHome.fromArray(data.nova.position);nova.scale.setScalar(data.nova.scale);sky.material.color.set(data.starColor);if(nativeWorld||onToon)bridgeBackground.set(data.background);else scene.background.set(data.background);
- liveRevision=data.revision;setText(note,'V036.1.49 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
+ liveRevision=data.revision;setText(note,'V036.1.50 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
  }catch(e){if(manual||!liveRevision)setText(updatePanel,'UPDATE FAILED - RETRY');console.warn('Scene update',e);}finally{syncing=false;}
 }
 
@@ -1685,7 +1711,6 @@ const desired=isBench&&!st.exterior?forward:new T.Vector3(0,0,-1).applyQuaternio
 function activate(){
  const hit=ray.intersectObjects(activeTargets())[0];if(!hit)return;
  const data=hit.object.userData;
- if(data.beam){if(data.ready&&!beamFrom){beamFrom=activeWorld()?.id||'dock';beamStarted=performance.now()*.001;}return;}
  if(Number.isInteger(data.finderToggle)){const i=data.finderToggle;finderSelection=i;finderLastSelected=i;finderActive=finderActive===i?-1:i;finderLines.forEach((line,j)=>line.visible=j===finderActive);speakNova(starNames[i]+(finderActive===i?' trace on.':' trace off.'));return;}
  if(data.layoutReportAction){layoutReportAction(data.layoutReportAction);return;}
  if(data.layoutAction){layoutAction(data.layoutAction);return;}
@@ -1808,7 +1833,7 @@ window.addEventListener('keydown',e=>{if(!nexus.visible||!textMode||e.ctrlKey||e
 let down=null,yaw=0,pitch=0,mouseAim=null;const canvas=renderer.domElement;
 function rememberMouse(e){mouseAim=e.pointerType==='touch'?null:new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);}
 canvas.addEventListener('pointerleave',()=>{mouseAim=null;setPlanetHover(null);});canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{enableAirlockSound();down={x:e.clientX,y:e.clientY,yaw,pitch};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{rememberMouse(e);if(!down||renderer.xr.isPresenting)return;yaw=down.yaw-(e.clientX-down.x)*.004;pitch=T.MathUtils.clamp(down.pitch-(e.clientY-down.y)*.004,-1.2,1.2);camera.rotation.set(pitch,yaw,0,'YXZ')});canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8){ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);activate()}down=null});canvas.addEventListener('pointercancel',()=>{down=null;mouseAim=null;setPlanetHover(null);});
-renderer.xr.addEventListener('sessionstart',()=>{if(evaActive)endEVA(false);closeScience();musicPanel.visible=false;viewerPose.reset();eyeHeightOffset=0;pendingXRSpawn=[0,0,5];camera.rotation.set(0,0,0);rig.position.set(0,0,5);rig.rotation.set(0,0,0);walkTime=0;turnReady=true;closePage();if(onToon)switchToon(false);if(nativeWorld)switchNativeWorld(null);rig.position.set(0,0,5);rig.rotation.set(0,0,0);stopVoice();startLocalVoice(true);});renderer.xr.addEventListener('sessionend',()=>{if(evaActive)endEVA();seatedState=null;layoutReportPanel.visible=false;closeLayoutStation(true);layoutEnabled=false;stopVoice();closeScience();musicPanel.visible=false;pendingXRSpawn=null;viewerPose.reset();if(shipAudio){shipAudio.close().catch(()=>{});shipAudio=null;shipHum=null;}closePage();if(onToon)switchToon(false);if(nativeWorld)switchNativeWorld(null);showNexus(false);eyeHeightOffset=0;rig.position.set(0,0,0);rig.rotation.set(0,0,0);camera.position.set(0,1.65,5);camera.rotation.set(pitch,yaw,0,'YXZ')});
+renderer.xr.addEventListener('sessionstart',()=>{if(evaActive)endEVA(false);closeScience();musicPanel.visible=false;viewerPose.reset();eyeHeightOffset=0;pendingXRSpawn=[0,0,5];camera.rotation.set(0,0,0);rig.position.set(0,0,5);rig.rotation.set(0,0,0);walkTime=0;turnReady=true;closePage();if(onToon)switchToon(false);if(nativeWorld)switchNativeWorld(null);rig.position.set(0,0,5);rig.rotation.set(0,0,0);stopVoice();startLocalVoice(true);});renderer.xr.addEventListener('sessionend',()=>{if(evaActive)endEVA();seatedState=null;layoutReportPanel.visible=false;closeLayoutStation(true);layoutEnabled=false;stopVoice();cancelNovaAudio();closeScience();musicPanel.visible=false;pendingXRSpawn=null;viewerPose.reset();if(shipAudio){shipAudio.close().catch(()=>{});shipAudio=null;shipHum=null;}closePage();if(onToon)switchToon(false);if(nativeWorld)switchNativeWorld(null);showNexus(false);eyeHeightOffset=0;rig.position.set(0,0,0);rig.rotation.set(0,0,0);camera.position.set(0,1.65,5);camera.rotation.set(pitch,yaw,0,'YXZ')});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 // Keep Nova's center at least 2.5 horizontal meters from the tracked headset.
 const novaMinDistance=2.5;
@@ -1833,6 +1858,7 @@ function keepNovaClear(){
 function moveNova(time){
  const dt=lastMotion?Math.min(.05,Math.max(0,time-lastMotion)):0;lastMotion=time;
  if(nexus.visible||orbPrompt.visible||musicPanel.visible||sciencePanel.visible||!dt)return;
+ if(onTransportPad){nova.position.copy(transporter.position);nova.position.z+=activeWorld()?-3.3:3.3;return;}
  if(!activeWorld()&&currentView().getWorldPosition(new T.Vector3()).z>9.05){
    nova.position.copy(exteriorOrbStation);
    return;
