@@ -764,6 +764,7 @@ function guideAction(action){
 function isExitCommand(q){return /^(?:please\s+)?(?:exit|quit|leave|end|close|stop)(?:\s+(?:the\s+)?(?:v\s*r|virtual reality|holo\s*deck|hollow\s*deck|hello\s*deck|holly\s*deck|holo\s*tech|hollow\s*tech|holodeck session|vr session))?(?:\s+please)?$/.test(q)||/^(?:go|return) (?:back )?to (?:the )?browser$/.test(q);}
 function exitImmersive(){standFromChair(false);layoutReportPanel.visible=false;closeLayoutStation(true);const session=renderer.xr.getSession();showNexus(false);if(session)session.end().catch(()=>{showNexus(true);setNexusStatus('EXIT FAILED • TRY EXIT VR AGAIN');});else status.textContent='Already in browser view.';}
 function runCommand(raw){const q=raw.toLowerCase().replace(/['’]/g,'').replace(/^nova[ ,:]*/,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+ if(/^(?:enable|turn on) wake words$/.test(q)){stopVoice();startLocalVoice(true);return;}
  if(/^(stand|stand up|leave seat|get up)$/.test(q)){showNexus(false);standFromChair();return;}
  if(/^(all coordinates|read all coordinates|layout report|bridge layout report)$/.test(q)){openLayoutReport();return;}
  if(/^(layout editor|edit mode|layout mode|edit consoles|move console|debug layout)$/.test(q)){toggleLayoutEditor(true);return;}
@@ -785,7 +786,7 @@ function runCommand(raw){const q=raw.toLowerCase().replace(/['’]/g,'').replace
  if(/return|beam.*back|back to (the )?(ship|astralis)/.test(q)){guideAction('back');return;}
  if(/^(next|descend)|next region|next level/.test(q)){guideAction('next');return;}
  if(/^(previous|prev)|previous region|previous level/.test(q)){guideAction('prev');return;}
- if(/^(help|commands)$/.test(q)){speakNova("Try Toon Planet, Rainbow Promise, Father's House, Wild Encounters, Emerald Wisdom, First Orbit, Scripture Nexus, Faith Stories, ocean, desert, orbit, burrows, next region, original page, return to ship, or where am I.");return;}
+ if(/^(help|commands)$/.test(q)){speakNova("Say enable wake words for hands-free commands. Try Toon Planet, Rainbow Promise, Father's House, Wild Encounters, Emerald Wisdom, First Orbit, Scripture Nexus, Faith Stories, ocean, desert, orbit, burrows, next region, original page, return to ship, or where am I.");return;}
  if(/where am i|about|tell me|what is|describe/.test(q)){speakNova(describeWorld());return;}
  if(/original page|read page/.test(q)){guideAction('original');return;}
  if(/voice on|\bunmute\b/.test(q)){guideVoice=true;speakNova('Nova guide voice enabled.');return;}
@@ -808,11 +809,24 @@ function getLocalVoiceModel(){
   return window.Vosk.createModel('https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz');
  })().catch(e=>{localVoiceModel=null;throw e;});return localVoiceModel;
 }
-function startLocalVoice(){
+let wakeDeadline=0;
+function handleWakeSpeech(spoken){
+ if(guideSpeaking||window.speechSynthesis?.speaking)return;
+ const words=spoken.toLowerCase().trim();
+ const prefix=/^(?:nexus|nova|astralis|computer)\b[\s,:.!?-]*/i.exec(words);
+ if(!prefix && performance.now()>=wakeDeadline)return;
+ const command=(prefix?words.slice(prefix[0].length):words).trim();
+ if(!command){wakeDeadline=performance.now()+8000;setNexusStatus('LISTENING');speakNova('Listening.');return;}
+ wakeDeadline=0;
+ if(/^(?:stop listening|disable wake words|turn off wake words)[.!?]?$/.test(command)){stopVoice();speakNova('Wake words off.');return;}
+ runCommand(command);
+}
+function startLocalVoice(wakeMode=false){
+ wakeDeadline=0;
  const AC=window.AudioContext||window.webkitAudioContext;
  if(!navigator.mediaDevices?.getUserMedia||!AC){toggleText(true);setNexusStatus('MIC API UNAVAILABLE • TYPE BELOW');return;}
  let stream=null,ctx=null,source=null,processor=null,muted=null,rec=null,timer=null;
- const session={abort(){if(timer)clearTimeout(timer);if(processor){processor.onaudioprocess=null;try{processor.disconnect();}catch{}}try{source?.disconnect();muted?.disconnect();}catch{}stream?.getTracks().forEach(track=>track.stop());try{rec?.remove();}catch{}if(ctx)ctx.close().catch(()=>{});}};
+ const session={wakeMode,abort(){if(timer)clearTimeout(timer);if(processor){processor.onaudioprocess=null;try{processor.disconnect();}catch{}}try{source?.disconnect();muted?.disconnect();}catch{}stream?.getTracks().forEach(track=>track.stop());try{rec?.remove();}catch{}if(ctx)ctx.close().catch(()=>{});}};
  recognition=session;
  const fail=msg=>{if(recognition!==session)return;stopVoice();toggleText(true);setNexusStatus(msg);};
  (async()=>{
@@ -822,10 +836,11 @@ function startLocalVoice(){
   setNexusStatus('LOADING LOCAL VOICE • FIRST USE ~40 MB');timer=setTimeout(()=>fail('VOICE LOAD TIMEOUT • RETRY OR TYPE'),120000);
   const model=await getLocalVoiceModel();if(recognition!==session)return;await resumed;if(recognition!==session)return;
   clearTimeout(timer);rec=new model.KaldiRecognizer(ctx.sampleRate);
-  rec.on('result',event=>{const spoken=event.result?.text?.trim();if(!spoken||recognition!==session||!nexus.visible)return;stopVoice();runCommand(spoken);});
+  rec.on('result',event=>{const spoken=event.result?.text?.trim();if(!spoken||recognition!==session)return;if(wakeMode){handleWakeSpeech(spoken);return;}if(nexus.visible){stopVoice();runCommand(spoken);}});
   source=ctx.createMediaStreamSource(stream);processor=ctx.createScriptProcessor(4096,1,1);muted=ctx.createGain();muted.gain.value=0;
   processor.onaudioprocess=event=>{if(recognition===session)try{rec.acceptWaveform(event.inputBuffer);}catch{fail('LOCAL VOICE ERROR • TYPE BELOW');}};
   source.connect(processor);processor.connect(muted);muted.connect(ctx.destination);
+  if(wakeMode){setNexusStatus('WAKE WORDS ON');speakNova('Wake words on.');return;}
   setNexusStatus('LISTENING LOCALLY • SAY COMMAND');timer=setTimeout(()=>fail('NO COMMAND HEARD • RETRY OR TYPE'),20000);
  })().catch(e=>fail(e.name==='NotAllowedError'?'MIC BLOCKED • CHECK QUEST PERMISSIONS':'LOCAL VOICE UNAVAILABLE • TYPE BELOW'));
 }
@@ -1460,7 +1475,7 @@ function showNexus(open){
  if(open){musicPanel.visible=false;closeScience();closeLayoutStation(true);layoutReportPanel.visible=false;}
  orbPrompt.visible=false;
  nexus.visible=open;armed=null;armedUntil=0;confirmLabel.visible=false;expanded=false;textMode=false;
- if(!open){stopVoice();return;}
+ if(!open){if(!recognition?.wakeMode)stopVoice();return;}
  const view=currentView();
  const eye=new T.Vector3();view.getWorldPosition(eye);
  const forward=new T.Vector3(0,0,-1).applyQuaternion(view.getWorldQuaternion(new T.Quaternion())).normalize();
