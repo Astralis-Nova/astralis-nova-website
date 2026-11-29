@@ -735,7 +735,7 @@ keyboardTile(.55,.17,-.12,-.80,{key:' '},'SPACE');
 keyboardTile(.32,.17,.36,-.80,{key:'SEND'},'SEND');
 keyboardTile(.22,.17,.66,-.80,{key:'CANCEL'},'X');
 function updateCommand(){paint(commandLine,commandText||'TYPE A COMMAND','#e1f4ff','row');}
-function toggleText(open){textMode=open;expanded=false;if(open){stopVoice();commandText='';updateCommand();setNexusStatus('TEXT • TYPE AND SEND');}refreshNexus();}
+function toggleText(open){textMode=open;expanded=false;if(open){if(!recognition?.wakeMode)stopVoice();commandText='';updateCommand();setNexusStatus('TEXT • TYPE AND SEND');}refreshNexus();}
 function keyCommand(key){if(key==='CANCEL'){toggleText(false);return;}if(key==='SEND'){const cmd=commandText.trim();if(!cmd)return;toggleText(false);runCommand(cmd);return;}if(key==='BACKSPACE')commandText=commandText.slice(0,-1);else if(commandText.length<72)commandText+=key;updateCommand();}
 function refreshNexus(){
  transcript.visible=!expanded&&!textMode;for(const m of heightTiles)m.visible=!expanded&&!textMode;refreshHeight();
@@ -786,7 +786,7 @@ function runCommand(raw){const q=raw.toLowerCase().replace(/['’]/g,'').replace
  if(/return|beam.*back|back to (the )?(ship|astralis)/.test(q)){guideAction('back');return;}
  if(/^(next|descend)|next region|next level/.test(q)){guideAction('next');return;}
  if(/^(previous|prev)|previous region|previous level/.test(q)){guideAction('prev');return;}
- if(/^(help|commands)$/.test(q)){speakNova("Say enable wake words for hands-free commands. Try Toon Planet, Rainbow Promise, Father's House, Wild Encounters, Emerald Wisdom, First Orbit, Scripture Nexus, Faith Stories, ocean, desert, orbit, burrows, next region, original page, return to ship, or where am I.");return;}
+ if(/^(help|commands)$/.test(q)){speakNova("In VR, say Nova, Nexus, Astralis, or Computer before a command. Try Toon Planet, Rainbow Promise, Father's House, Wild Encounters, Emerald Wisdom, First Orbit, Scripture Nexus, Faith Stories, ocean, desert, orbit, burrows, next region, original page, return to ship, or where am I.");return;}
  if(/where am i|about|tell me|what is|describe/.test(q)){speakNova(describeWorld());return;}
  if(/original page|read page/.test(q)){guideAction('original');return;}
  if(/voice on|\bunmute\b/.test(q)){guideVoice=true;speakNova('Nova guide voice enabled.');return;}
@@ -824,11 +824,11 @@ function handleWakeSpeech(spoken){
 function startLocalVoice(wakeMode=false){
  wakeDeadline=0;
  const AC=window.AudioContext||window.webkitAudioContext;
- if(!navigator.mediaDevices?.getUserMedia||!AC){toggleText(true);setNexusStatus('MIC API UNAVAILABLE • TYPE BELOW');return;}
+ if(!navigator.mediaDevices?.getUserMedia||!AC){if(!wakeMode)toggleText(true);setNexusStatus('MIC API UNAVAILABLE • TYPE BELOW');return;}
  let stream=null,ctx=null,source=null,processor=null,muted=null,rec=null,timer=null;
  const session={wakeMode,abort(){if(timer)clearTimeout(timer);if(processor){processor.onaudioprocess=null;try{processor.disconnect();}catch{}}try{source?.disconnect();muted?.disconnect();}catch{}stream?.getTracks().forEach(track=>track.stop());try{rec?.remove();}catch{}if(ctx)ctx.close().catch(()=>{});}};
  recognition=session;
- const fail=msg=>{if(recognition!==session)return;stopVoice();toggleText(true);setNexusStatus(msg);};
+ const fail=msg=>{if(recognition!==session)return;stopVoice();if(!wakeMode)toggleText(true);setNexusStatus(msg);};
  (async()=>{
   setNexusStatus('ALLOW MICROPHONE • LOCAL VOICE');ctx=new AC();const resumed=ctx.resume();resumed.catch(()=>{});
   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1},video:false});
@@ -845,6 +845,7 @@ function startLocalVoice(wakeMode=false){
  })().catch(e=>fail(e.name==='NotAllowedError'?'MIC BLOCKED • CHECK QUEST PERMISSIONS':'LOCAL VOICE UNAVAILABLE • TYPE BELOW'));
 }
 function startVoice(){
+ if(recognition?.wakeMode){wakeDeadline=performance.now()+8000;speakNova('Listening.');return;}
  if(recognition){stopVoice();setNexusStatus('VOICE STOPPED');return;}
  window.speechSynthesis?.cancel();guideSpeaking=false;
  if(!SpeechAPI||/Quest|OculusBrowser/i.test(navigator.userAgent||'')){startLocalVoice();return;}
@@ -1807,7 +1808,7 @@ window.addEventListener('keydown',e=>{if(!nexus.visible||!textMode||e.ctrlKey||e
 let down=null,yaw=0,pitch=0,mouseAim=null;const canvas=renderer.domElement;
 function rememberMouse(e){mouseAim=e.pointerType==='touch'?null:new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);}
 canvas.addEventListener('pointerleave',()=>{mouseAim=null;setPlanetHover(null);});canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{enableAirlockSound();down={x:e.clientX,y:e.clientY,yaw,pitch};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{rememberMouse(e);if(!down||renderer.xr.isPresenting)return;yaw=down.yaw-(e.clientX-down.x)*.004;pitch=T.MathUtils.clamp(down.pitch-(e.clientY-down.y)*.004,-1.2,1.2);camera.rotation.set(pitch,yaw,0,'YXZ')});canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8){ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);activate()}down=null});canvas.addEventListener('pointercancel',()=>{down=null;mouseAim=null;setPlanetHover(null);});
-renderer.xr.addEventListener('sessionstart',()=>{if(evaActive)endEVA(false);closeScience();musicPanel.visible=false;viewerPose.reset();eyeHeightOffset=0;pendingXRSpawn=[0,0,5];camera.rotation.set(0,0,0);rig.position.set(0,0,5);rig.rotation.set(0,0,0);walkTime=0;turnReady=true;closePage();if(onToon)switchToon(false);if(nativeWorld)switchNativeWorld(null);rig.position.set(0,0,5);rig.rotation.set(0,0,0);});renderer.xr.addEventListener('sessionend',()=>{if(evaActive)endEVA();seatedState=null;layoutReportPanel.visible=false;closeLayoutStation(true);layoutEnabled=false;stopVoice();closeScience();musicPanel.visible=false;pendingXRSpawn=null;viewerPose.reset();if(shipAudio){shipAudio.close().catch(()=>{});shipAudio=null;shipHum=null;}closePage();if(onToon)switchToon(false);if(nativeWorld)switchNativeWorld(null);showNexus(false);eyeHeightOffset=0;rig.position.set(0,0,0);rig.rotation.set(0,0,0);camera.position.set(0,1.65,5);camera.rotation.set(pitch,yaw,0,'YXZ')});
+renderer.xr.addEventListener('sessionstart',()=>{if(evaActive)endEVA(false);closeScience();musicPanel.visible=false;viewerPose.reset();eyeHeightOffset=0;pendingXRSpawn=[0,0,5];camera.rotation.set(0,0,0);rig.position.set(0,0,5);rig.rotation.set(0,0,0);walkTime=0;turnReady=true;closePage();if(onToon)switchToon(false);if(nativeWorld)switchNativeWorld(null);rig.position.set(0,0,5);rig.rotation.set(0,0,0);stopVoice();startLocalVoice(true);});renderer.xr.addEventListener('sessionend',()=>{if(evaActive)endEVA();seatedState=null;layoutReportPanel.visible=false;closeLayoutStation(true);layoutEnabled=false;stopVoice();closeScience();musicPanel.visible=false;pendingXRSpawn=null;viewerPose.reset();if(shipAudio){shipAudio.close().catch(()=>{});shipAudio=null;shipHum=null;}closePage();if(onToon)switchToon(false);if(nativeWorld)switchNativeWorld(null);showNexus(false);eyeHeightOffset=0;rig.position.set(0,0,0);rig.rotation.set(0,0,0);camera.position.set(0,1.65,5);camera.rotation.set(pitch,yaw,0,'YXZ')});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 // Keep Nova's center at least 2.5 horizontal meters from the tracked headset.
 const novaMinDistance=2.5;
