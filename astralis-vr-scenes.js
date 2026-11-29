@@ -324,15 +324,23 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
     }
   }
   const exhibits=[];
-  function readingStand(parent,x,z,title,reading) {
-    box(parent,.12,1.12,.12,material(0x715e42),x,.56,z);
+  function archiveTerminal(parent,x,z,title,reading) {
+    const alloy=material(0x475360,{metalness:.45,roughness:.48});
+    const pedestal=mesh(parent,new T.CylinderGeometry(.65,.84,.78,6),alloy,x,.39,z);
+    pedestal.scale.z=.68;
+    const consoleTop=new T.Group();
+    consoleTop.position.set(x,.92,z);
+    consoleTop.rotation.x=-.62;
+    parent.add(consoleTop);
+    box(consoleTop,1.72,.50,.20,alloy,0,0,0);
+    box(consoleTop,1.34,.013,.012,material(0x83c9d0,{emissive:0x305658}),0,-.205,.104);
     const canvas=document.createElement('canvas');canvas.width=640;canvas.height=144;
     const g=canvas.getContext('2d');g.fillStyle='#102631';g.fillRect(0,0,640,144);
     g.fillStyle='#fff5d7';g.textAlign='center';g.textBaseline='middle';
     g.font='bold 54px system-ui';g.fillText(title,320,72,600);
     const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;textures.add(map);
-    const sign=mesh(parent,new T.BoxGeometry(2.1,.48,.07),new T.MeshBasicMaterial({map}),x,1.35,z);
-    sign.userData.reading=reading;exhibits.push(sign);
+    const screen=mesh(consoleTop,new T.PlaneGeometry(1.55,.35),new T.MeshBasicMaterial({map}),0,0,.102);
+    screen.userData.reading=reading;exhibits.push(screen);
   }
   function buildGrove(parent) {
     sky(parent,0x669491,0xffe6ad);ground(parent,0x557b48);trees(parent);flowers(parent);
@@ -346,8 +354,8 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
       });
       sprite.position.set(x,height/2,-2.5);
     }
-    readingStand(parent,-2.8,0,'The Banyan Deer','In the Buddhist Banyan Deer story, the deer king offers his life for a doe from another herd.');
-    readingStand(parent,2.8,0,'Equal Vision','Bhagavad Gita 5.18 names the elephant in a teaching on seeing beyond outward differences.');
+    archiveTerminal(parent,-2.8,0,'The Banyan Deer','In the Buddhist Banyan Deer story, the deer king offers his life for a doe from another herd.');
+    archiveTerminal(parent,2.8,0,'Equal Vision','Bhagavad Gita 5.18 names the elephant in a teaching on seeing beyond outward differences.');
   }
   function buildArchive(parent) {
     sky(parent,0x060a21,0x34335f);
@@ -375,8 +383,8 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
       if(![2,6].includes(i%7))box(parent,.16,.12,.62,ebony,(i-6)*.32,.9,-3.2);
     }
     box(parent,4.8,.72,1.3,material(0x594838),0,.36,-3);
-    readingStand(parent,-2.5,0,'Original MIDI Relics','First Orbit preserves a recovered 51-track MIDI jukebox and links back to the original web archive.');
-    readingStand(parent,2.5,0,'Sandy’s Angels','Sandy’s Angels is one of the restored First Orbit memories. Its original MIDI file is angelswatching.mid.');
+    archiveTerminal(parent,-2.65,-2.7,'Original MIDI Relics','First Orbit preserves a recovered 51-track MIDI jukebox and links back to the original web archive.');
+    archiveTerminal(parent,2.65,-2.7,'Sandy’s Angels','Sandy’s Angels is one of the restored First Orbit memories. Its original MIDI file is angelswatching.mid.');
   }
   function buildReadingHall(parent) {
     sky(parent,0x191734,0xa78d83);ground(parent,0x5c5260,.03);
@@ -386,9 +394,9 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
       mesh(parent,new T.CylinderGeometry(.40,.52,4.8,16),stone,x,2.4,z);
       box(parent,1.25,.3,1.25,gold,x,4.8,z);
     }
-    readingStand(parent,-3,0,'Life Restored','John 11 tells of Jesus calling Lazarus from the tomb at Bethany. Ask Nova for Bethany to visit that scene.');
-    readingStand(parent,0,-2,'Life Guidance','Psalm 23 uses the image of a shepherd leading beside still waters and accompanying the traveler through a dark valley.');
-    readingStand(parent,3,0,'Book Explorer','The Scripture Nexus organizes its reading library into 39 Old Testament books and 27 New Testament books.');
+    archiveTerminal(parent,-3,0,'Life Restored','John 11 tells of Jesus calling Lazarus from the tomb at Bethany. Ask Nova for Bethany to visit that scene.');
+    archiveTerminal(parent,0,-2,'Life Guidance','Psalm 23 uses the image of a shepherd leading beside still waters and accompanying the traveler through a dark valley.');
+    archiveTerminal(parent,3,0,'Book Explorer','The Scripture Nexus organizes its reading library into 39 Old Testament books and 27 New Testament books.');
   }
   function buildFaithArchive(parent) {
     sky(parent,0x090e26,0x504764);
@@ -413,7 +421,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
       box(station,2.70,1.65,.14,material(0x928767),0,2.6,-.10);
       const panel=photo(station,'/assets/faith/'+art+'-hero.webp',2.6,1.55,0,2.6,0);
       panel.userData.storyPath='/'+path;exhibits.push(panel);
-      readingStand(station,0,.32,title,reading);
+      archiveTerminal(station,0,.32,title,reading);
     });
   }
   world.regions.forEach((region,index)=>{

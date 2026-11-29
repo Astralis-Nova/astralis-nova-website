@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.49</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.50</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.38';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.38';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.49';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.50';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -697,7 +697,7 @@ function paint(m,txt,accent='#c2a5ff',kind='pill'){
 }
 const title=tile(1.02,.15,-.23,.46);paint(title,'ASTRALIS NOVA • NEXUS','#dfcaff','text');
 const exitTile=tile(.46,.15,.53,.46,{exitVR:true});paint(exitTile,'EXIT VR','#ff9aaf');
-const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.49','#b6dcfa','text');
+const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.50','#b6dcfa','text');
 const updatePanel=tile(1.45,.13,0,.14);paint(updatePanel,'NEXUS READY','#b6dcfa','text');
 const transcript=tile(1.80,.66,0,-1.45);transcript.material.map.image.width=1024;transcript.material.map.image.height=360;
 function paintTranscript(message){
@@ -1373,20 +1373,38 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
  trim.rotation.x=Math.PI/2;
  trim.position.y=.105;
  transporter.add(trim);
+ // Open-front glass chamber. The aft instrument housing holds the travel control.
+ const glass=new T.MeshStandardMaterial({color:0xa7d3d5,roughness:.18,transparent:true,
+   opacity:.12,depthWrite:false,side:T.DoubleSide});
+ const shell=new T.Mesh(new T.CylinderGeometry(1.12,1.12,2.43,64,1,true,.87,2*Math.PI-1.74),glass);
+ shell.position.y=1.32;
+ transporter.add(shell);
+ const crown=new T.Mesh(new T.TorusGeometry(1.12,.064,10,72),platform.material);
+ crown.rotation.x=Math.PI/2;
+ crown.position.y=2.56;
+ transporter.add(crown);
+ const crownLight=trim.clone();
+ crownLight.position.y=2.51;
+ transporter.add(crownLight);
+ for(const angle of [.87,Math.PI,2*Math.PI-.87]){
+   const rail=new T.Mesh(new T.CylinderGeometry(.042,.057,2.5,12),platform.material);
+   rail.position.set(1.12*Math.sin(angle),1.31,1.12*Math.cos(angle));
+   transporter.add(rail);
+ }
  const beamPanel=new T.Group();
- beamPanel.position.set(0,1.2,-1.08);
+ beamPanel.position.set(0,1.14,-.95);
+ beamPanel.rotation.x=-.35;
  transporter.add(beamPanel);
- const beamButton=tile(1.15,.22,0,0);
+ const housing=new T.Mesh(new T.BoxGeometry(1.12,.30,.16),platform.material);
+ housing.position.z=-.085;
+ beamPanel.add(housing);
+ const beamButton=tile(1.02,.22,0,0);
  beamButton.userData.beam=true;
  beamPanel.add(beamButton);
- const beamPreview=new T.Mesh(new T.PlaneGeometry(.72,.45),new T.MeshBasicMaterial({
-   map:loader.load(vrWorlds.first.regions[0].art,tex=>{tex.colorSpace=T.SRGBColorSpace;}),
-   side:T.DoubleSide}));
- beamPreview.position.y=.38;
+ const beamPreview=new T.Mesh(new T.SphereGeometry(.18,32,20),
+   new T.MeshStandardMaterial({map:surfaceMap('cobalt-032'),roughness:.89}));
+ beamPreview.position.set(0,.44,0);
  beamPanel.add(beamPreview);
- const beamPost=new T.Mesh(new T.CylinderGeometry(.055,.08,1.14,16),platform.material);
- beamPost.position.set(0,.58,-1.08);
- transporter.add(beamPost);
  const streakPoints=[];
  for(let i=0;i<32;i++){
    const angle=i*2.4,x=Math.cos(angle),z=Math.sin(angle);
@@ -1413,6 +1431,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
    beamPanel.visible=true;
    beamButton.userData.ready=near&&!beamFrom;
    beamPreview.visible=atDock&&near;
+   if(beamPreview.visible)beamPreview.rotation.y=t*.16;
    if(beamPreview.visible&&!beamPreview.userData.announced){
      speakNova('First Orbit. Orbital archive landing pad. Select Energize when ready.');
    }
@@ -1494,7 +1513,7 @@ async function syncScene(manual=true){
  const next=data.objects.filter(o=>!(o.type==='sphere'&&o.color.toLowerCase()==='#89dfff')).map(o=>{const m=new T.Mesh(o.type==='sphere'?new T.SphereGeometry(o.size,24,16):new T.BoxGeometry(o.size,o.size,o.size),new T.MeshStandardMaterial({color:o.color,emissive:o.color,emissiveIntensity:.25}));m.position.fromArray(o.position);return m;});
  for(const child of [...liveGroup.children]){liveGroup.remove(child);child.geometry.dispose();child.material.dispose();}
  if(next.length)liveGroup.add(...next);novaHome.fromArray(data.nova.position);nova.scale.setScalar(data.nova.scale);sky.material.color.set(data.starColor);if(nativeWorld||onToon)bridgeBackground.set(data.background);else scene.background.set(data.background);
- liveRevision=data.revision;setText(note,'V036.1.49 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
+ liveRevision=data.revision;setText(note,'V036.1.50 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
  }catch(e){if(manual||!liveRevision)setText(updatePanel,'UPDATE FAILED - RETRY');console.warn('Scene update',e);}finally{syncing=false;}
 }
 
@@ -1555,11 +1574,23 @@ function attachToonSource(){if(!toonFrameReady||!toonFrame)return;try{const doc=
 function showToonRegion(){if(!toonFrameReady||!toonFrame)return;const source=toonFrame.contentWindow.astralisVRSource;if(source){source.setRegion(toonRegions[toonLevel]);source.tick();}else{const region=toonFrame.contentDocument.getElementById(toonRegions[toonLevel]);if(region)toonFrame.contentWindow.scrollTo({top:region.offsetTop,behavior:'instant'});}attachToonSource();}
 function startToonSource(){closeToonSource();const serial=toonLoadSerial;const frame=document.createElement('iframe');toonFrame=frame;frame.title='Original Toon Planet animation source';frame.tabIndex=-1;frame.style.cssText='position:fixed;top:0;left:0;width:1000px;height:720px;border:0;pointer-events:none;z-index:-1';frame.onload=()=>{if(serial!==toonLoadSerial)return;toonFrameReady=true;showToonRegion();};frame.src=vrWorlds.toon.path+'?holodeck-source=1';document.body.prepend(frame);}
 function tickToonSource(t){if(t-toonSourceLast>=.033){toonSourceLast=t;toonFrame?.contentWindow?.astralisVRSource?.tick();}if(t-toonLast<.067)return;toonLast=t;for(const l of toonLayers){const ready=l.source.width>1&&l.source.height>1&&!l.source.hidden;l.mesh.visible=ready;if(ready)l.tex.needsUpdate=true;}}
-function setToonLevel(i){toonLevel=i;toonZones.forEach((g,j)=>g.visible=j===i);scene.background.set(zoneColors[i]);scene.fog=i===3?new T.FogExp2(0x0a405b,.029):i===2?new T.Fog(0x30241e,10,39):i===1?new T.Fog(0x182334,28,86):null;placeWithHeight([0,0,5]);scene.updateMatrixWorld(true);anchorToonNav();setText(toonTitle,toonNames[i]);showToonRegion();status.textContent='Toon Planet • '+toonNames[i];}
-function switchToon(enter,region=0){if(enter===onToon)return;if(shipHum)shipHum.gain.gain.value=enter?0:.035;showNexus(false);if(enter){bridgeBackground.copy(scene.background);savedRig.copy(rig.position);savedYaw=rig.rotation.y;}onToon=enter;toon.visible=enter;toonNav.visible=false;for(const o of bridgeObjects)o.visible=!enter;galaxy.visible=sky.visible=liveGroup.visible=!enter;nova.visible=true;if(enter){setToonLevel(region);startToonSource();speakNova(guideDescriptions[region]);}else{closeToonSource();scene.fog=null;scene.background.copy(bridgeBackground);rig.position.copy(savedRig);rig.rotation.y=savedYaw;nova.position.copy(novaHome);status.textContent='Bridge online.';}if(!renderer.xr.isPresenting){camera.position.set(0,1.65,enter?0:5);camera.rotation.set(0,0,0);}}
+function setToonLevel(i){releasePlanetOrb();toonLevel=i;toonZones.forEach((g,j)=>g.visible=j===i);scene.background.set(zoneColors[i]);scene.fog=i===3?new T.FogExp2(0x0a405b,.029):i===2?new T.Fog(0x30241e,10,39):i===1?new T.Fog(0x182334,28,86):null;placeWithHeight([0,0,5]);scene.updateMatrixWorld(true);anchorToonNav();setText(toonTitle,toonNames[i]);showToonRegion();status.textContent='Toon Planet • '+toonNames[i];}
+function switchToon(enter,region=0){if(enter===onToon)return;releasePlanetOrb();if(shipHum)shipHum.gain.gain.value=enter?0:.035;showNexus(false);if(enter){bridgeBackground.copy(scene.background);savedRig.copy(rig.position);savedYaw=rig.rotation.y;}onToon=enter;toon.visible=enter;toonNav.visible=false;for(const o of bridgeObjects)o.visible=!enter;galaxy.visible=sky.visible=liveGroup.visible=!enter;nova.visible=true;if(enter){setToonLevel(region);startToonSource();speakNova(guideDescriptions[region]);}else{closeToonSource();scene.fog=null;scene.background.copy(bridgeBackground);rig.position.copy(savedRig);rig.rotation.y=savedYaw;nova.position.copy(novaHome);status.textContent='Bridge online.';}if(!renderer.xr.isPresenting){camera.position.set(0,1.65,enter?0:5);camera.rotation.set(0,0,0);}}
 const bridgeBackground=new T.Color();const savedRig=new T.Vector3();let savedYaw=0;
-function guideSideOffset(){return nativeWorld?.world.id==='faith'?3.6:.8;}
-function setNativeRegion(index){
+let orbGrip=null,orbPinned=false,orbReach=0;
+const orbCenter=new T.Vector3();
+function releasePlanetOrb(){orbGrip=null;orbPinned=false;}
+function grabPlanetOrb(controller){
+ if(!activeWorld()||orbGrip||nexus.visible||orbPrompt.visible)return;
+ scene.updateMatrixWorld(true);
+ controllerRay(controller);
+ if(ray.intersectObjects(activeTargets())[0]?.object!==novaHit)return;
+ orbReach=ray.ray.origin.distanceTo(novaHit.getWorldPosition(orbCenter));
+ orbGrip=controller;
+ orbPinned=true;
+}
+function guideSideOffset(){return 3.6;}
+function setNativeRegion(index){releasePlanetOrb();
  if(!nativeWorld)return;showNexus(false);
  const region=nativeWorld.setRegion(index);scene.background.set(region.color);
  placeWithHeight(region.spawn);
@@ -1567,7 +1598,7 @@ function setNativeRegion(index){
  nova.position.copy(rig.position).add(new T.Vector3(guideSideOffset(),0,-2.2));
  speakNova(region.description);
 }
-function switchNativeWorld(id,region=0){
+function switchNativeWorld(id,region=0){releasePlanetOrb();
  showNexus(false);
  if(nativeWorld){
   if(nativeWorld.world.id===id){setNativeRegion(region);return;}
@@ -1725,7 +1756,9 @@ function activate(){
  }else location.assign(choice.url);
 }
 const confirmLabel=label('TRIGGER AGAIN TO TRAVEL');confirmLabel.visible=false;scene.add(confirmLabel);
-for(let i=0;i<2;i++){const c=renderer.xr.getController(i);rig.add(c);controllers.push(c);c.userData.connected=false;c.addEventListener('connected',()=>c.userData.connected=true);c.addEventListener('disconnected',()=>c.userData.connected=false);const line=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,-8)]),new T.LineBasicMaterial({color:0x65dfff}));c.add(line);c.addEventListener('select',()=>{enableAirlockSound();scene.updateMatrixWorld(true);const m=new T.Matrix4().extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(m).normalize();ray.camera=currentView();activate()})}
+for(let i=0;i<2;i++){const c=renderer.xr.getController(i);rig.add(c);controllers.push(c);c.userData.connected=false;c.addEventListener('connected',()=>c.userData.connected=true);c.addEventListener('disconnected',()=>{c.userData.connected=false;if(orbGrip===c)orbGrip=null;});
+ c.addEventListener('squeezestart',()=>grabPlanetOrb(c));
+ c.addEventListener('squeezeend',()=>{if(orbGrip===c)orbGrip=null;});const line=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,-8)]),new T.LineBasicMaterial({color:0x65dfff}));c.add(line);c.addEventListener('select',()=>{enableAirlockSound();scene.updateMatrixWorld(true);const m=new T.Matrix4().extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(m).normalize();ray.camera=currentView();activate()})}
 // Comfortable seated or standing VR locomotion. Left stick walks, right stick snap-turns.
 let walkTime=0,turnReady=true,returnPressed=false;
 const walkEye=new T.Vector3(),walkDir=new T.Vector3(),walkRight=new T.Vector3(),walkDelta=new T.Vector3();
@@ -1799,6 +1832,14 @@ function moveNova(time){
  if(nexus.visible||orbPrompt.visible||musicPanel.visible||sciencePanel.visible||!dt)return;
  if(!activeWorld()&&currentView().getWorldPosition(new T.Vector3()).z>9.05){
    nova.position.copy(exteriorOrbStation);
+   return;
+ }
+ if(activeWorld()&&orbPinned){
+   if(orbGrip){
+     controllerRay(orbGrip);
+     ray.ray.at(orbReach,orbCenter);
+     nova.position.add(orbCenter.sub(novaHit.getWorldPosition(motionGoal)));
+   }
    return;
  }
  if(nativeWorld||onToon){const v=currentView();const eye=v.getWorldPosition(new T.Vector3()),d=new T.Vector3(0,0,-1).applyQuaternion(v.getWorldQuaternion(new T.Quaternion()));d.y=0;if(d.lengthSq()<.01)d.set(0,0,-1);d.normalize();const goal=eye.clone().addScaledVector(d,2.2).addScaledVector(new T.Vector3(-d.z,0,d.x),guideSideOffset());goal.y=eye.y-1.65;const delta=goal.sub(nova.position);const dist=delta.length();if(dist>5)nova.position.add(delta);else if(dist>.05)nova.position.addScaledVector(delta,Math.min(1,dt*3.8/dist));return;}
