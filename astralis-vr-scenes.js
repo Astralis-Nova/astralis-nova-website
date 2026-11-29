@@ -352,9 +352,20 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
   function buildArchive(parent) {
     sky(parent,0x060a21,0x34335f);
     box(parent,18,.3,18,material(0x344663),0,-.17,2);
-    const globe=mesh(parent,new T.SphereGeometry(3,36,24),material(0x7271ad),0,4,-9);
-    const ring=mesh(parent,new T.RingGeometry(3.6,4.6,64),new T.MeshBasicMaterial({color:0xb9bee4,side:T.DoubleSide}),0,4,-9);
-    ring.rotation.set(1.15,.1,-.3);
+    const surface=texture('/assets/deep-space/worlds/cobalt-032.webp');
+    const globe=mesh(parent,new T.SphereGeometry(3,64,40),material(0xffffff,{map:surface}),0,4,-9);
+    const rings=new T.Group();
+    rings.position.copy(globe.position);
+    rings.rotation.set(1.15,.1,-.3);
+    parent.add(rings);
+    // Dust density varies across the disk, with a clear gap near the outer edge.
+    for(let i=0;i<36;i++){
+      if(i>=25&&i<=27)continue;
+      const radius=3.48+i*.033;
+      const opacity=.12+.32*Math.pow(Math.cos(i*1.71),2);
+      mesh(rings,new T.RingGeometry(radius,radius+.032,96),
+        material(0xaaa497,{side:T.DoubleSide,transparent:true,opacity,depthWrite:false}));
+    }
     photo(parent,world.regions[0].art,3,3,-5,3,-4);
     motions.push({parent,tick:t=>{globe.rotation.y=t*.03;}});
     // A bank of piano keys recalls the recovered MIDI collection.
