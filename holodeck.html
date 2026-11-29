@@ -1373,20 +1373,38 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
  trim.rotation.x=Math.PI/2;
  trim.position.y=.105;
  transporter.add(trim);
+ // Open-front glass chamber. The aft instrument housing holds the travel control.
+ const glass=new T.MeshStandardMaterial({color:0xa7d3d5,roughness:.18,transparent:true,
+   opacity:.12,depthWrite:false,side:T.DoubleSide});
+ const shell=new T.Mesh(new T.CylinderGeometry(1.12,1.12,2.43,64,1,true,.87,2*Math.PI-1.74),glass);
+ shell.position.y=1.32;
+ transporter.add(shell);
+ const crown=new T.Mesh(new T.TorusGeometry(1.12,.064,10,72),platform.material);
+ crown.rotation.x=Math.PI/2;
+ crown.position.y=2.56;
+ transporter.add(crown);
+ const crownLight=trim.clone();
+ crownLight.position.y=2.51;
+ transporter.add(crownLight);
+ for(const angle of [.87,Math.PI,2*Math.PI-.87]){
+   const rail=new T.Mesh(new T.CylinderGeometry(.042,.057,2.5,12),platform.material);
+   rail.position.set(1.12*Math.sin(angle),1.31,1.12*Math.cos(angle));
+   transporter.add(rail);
+ }
  const beamPanel=new T.Group();
- beamPanel.position.set(0,1.2,-1.08);
+ beamPanel.position.set(0,1.14,-.95);
+ beamPanel.rotation.x=-.35;
  transporter.add(beamPanel);
- const beamButton=tile(1.15,.22,0,0);
+ const housing=new T.Mesh(new T.BoxGeometry(1.12,.30,.16),platform.material);
+ housing.position.z=-.085;
+ beamPanel.add(housing);
+ const beamButton=tile(1.02,.22,0,0);
  beamButton.userData.beam=true;
  beamPanel.add(beamButton);
- const beamPreview=new T.Mesh(new T.PlaneGeometry(.72,.45),new T.MeshBasicMaterial({
-   map:loader.load(vrWorlds.first.regions[0].art,tex=>{tex.colorSpace=T.SRGBColorSpace;}),
-   side:T.DoubleSide}));
- beamPreview.position.y=.38;
+ const beamPreview=new T.Mesh(new T.SphereGeometry(.18,32,20),
+   new T.MeshStandardMaterial({map:surfaceMap('cobalt-032'),roughness:.89}));
+ beamPreview.position.set(0,.44,0);
  beamPanel.add(beamPreview);
- const beamPost=new T.Mesh(new T.CylinderGeometry(.055,.08,1.14,16),platform.material);
- beamPost.position.set(0,.58,-1.08);
- transporter.add(beamPost);
  const streakPoints=[];
  for(let i=0;i<32;i++){
    const angle=i*2.4,x=Math.cos(angle),z=Math.sin(angle);
@@ -1413,6 +1431,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
    beamPanel.visible=true;
    beamButton.userData.ready=near&&!beamFrom;
    beamPreview.visible=atDock&&near;
+   if(beamPreview.visible)beamPreview.rotation.y=t*.16;
    if(beamPreview.visible&&!beamPreview.userData.announced){
      speakNova('First Orbit. Orbital archive landing pad. Select Energize when ready.');
    }
