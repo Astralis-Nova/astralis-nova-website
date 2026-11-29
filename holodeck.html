@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.51</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.52</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.38';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.38';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.51';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.52';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -579,9 +579,24 @@ function iceSurface(){
   }
   ctx.putImageData(pixels,0,0);return new T.CanvasTexture(canvas);
 }
+function wildEncountersSurface(){
+  return loader.load('/assets/deep-space/worlds/wild.webp',texture=>{
+    const canvas=document.createElement('canvas'),img=texture.image;
+    canvas.width=img.width;canvas.height=img.height;
+    const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),data=pixels.data;
+    const stops=[[12,49,47],[39,104,72],[103,153,79],[218,189,108],[246,230,183]];
+    for(let i=0;i<data.length;i+=4){
+      const level=(.45*data[i]+.40*data[i+1]+.15*data[i+2])*4/255;
+      const index=Math.min(3,Math.floor(level)),blend=level-index;
+      for(let k=0;k<3;k++)data[i+k]=stops[index][k]*(1-blend)+stops[index+1][k]*blend;
+    }
+    ctx.putImageData(pixels,0,0);texture.image=canvas;texture.needsUpdate=true;
+  });
+}
 function surfaceMap(id){
   if(!surfaceMaps.has(id)){
-    const texture=id==='ice'?iceSurface():loader.load('/assets/deep-space/worlds/'+id+'.webp');
+    const texture=id==='wild-habitat'?wildEncountersSurface():id==='ice'?iceSurface():loader.load('/assets/deep-space/worlds/'+id+'.webp');
     texture.colorSpace=T.SRGBColorSpace;
     texture.wrapS=T.RepeatWrapping;
     surfaceMaps.set(id,texture);
@@ -623,7 +638,7 @@ function addPlanet({name,surface,phase,distance,height,radius,tilt,spin,destinat
 const destinations=Object.values(vrWorlds);
 destinations.forEach((world,i)=>{
   const radius=world.id==='first'?3.2:2.0+(i%3)*.36;
-  addPlanet({name:world.name,surface:world.id,destination:{worldId:world.id},
+  addPlanet({name:world.name,surface:world.id==='wild'?'wild-habitat':world.id,destination:{worldId:world.id},
     phase:(i+.32)*Math.PI*2/destinations.length,distance:32+(i%3)*6,height:world.id==='first'?28:[-14,5,18][i%3],
     verticalDrift:world.id==='first'?15:2.5,radius,tilt:(i%2?1:-1)*(.16+.044*i),spin:.065+.009*(i%4),rings:world.id==='first',rate:.009});
 });
@@ -697,7 +712,7 @@ function paint(m,txt,accent='#c2a5ff',kind='pill'){
 }
 const title=tile(1.02,.15,-.23,.46);paint(title,'ASTRALIS NOVA • NEXUS','#dfcaff','text');
 const exitTile=tile(.46,.15,.53,.46,{exitVR:true});paint(exitTile,'EXIT VR','#ff9aaf');
-const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.51','#b6dcfa','text');
+const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.52','#b6dcfa','text');
 const updatePanel=tile(1.45,.13,0,.14);paint(updatePanel,'NEXUS READY','#b6dcfa','text');
 const transcript=tile(1.80,.66,0,-1.45);transcript.material.map.image.width=1024;transcript.material.map.image.height=360;
 function paintTranscript(message){
@@ -852,7 +867,7 @@ function scottyCommand(words){
  if(beamFrom)return;
  const normalize=s=>s.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
  const request=normalize(words).replace(/^scott(?:y|ie)\b/,'').trim();
- if(!request){speakNova("Scotty here. Where to, Captain?");return;}
+ if(!request||/^(?:beam|transport|take) me here$/.test(request)){speakNova("Scotty here. Where to, Captain?");return;}
  const target=request.replace(/^(?:please )?(?:beam|transport|take) (?:me|us) (?:back )?to (?:the )?/,'').replace(/ please$/,'');
  const destination=Object.values(vrWorlds).find(w=>[w.name,...w.aliases].some(alias=>normalize(alias)===target));
  const dock=['ship','space dock','bridge'].includes(target);
@@ -1560,7 +1575,7 @@ async function syncScene(manual=true){
  const next=data.objects.filter(o=>!(o.type==='sphere'&&o.color.toLowerCase()==='#89dfff')).map(o=>{const m=new T.Mesh(o.type==='sphere'?new T.SphereGeometry(o.size,24,16):new T.BoxGeometry(o.size,o.size,o.size),new T.MeshStandardMaterial({color:o.color,emissive:o.color,emissiveIntensity:.25}));m.position.fromArray(o.position);return m;});
  for(const child of [...liveGroup.children]){liveGroup.remove(child);child.geometry.dispose();child.material.dispose();}
  if(next.length)liveGroup.add(...next);novaHome.fromArray(data.nova.position);nova.scale.setScalar(data.nova.scale);sky.material.color.set(data.starColor);if(nativeWorld||onToon)bridgeBackground.set(data.background);else scene.background.set(data.background);
- liveRevision=data.revision;setText(note,'V036.1.51 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
+ liveRevision=data.revision;setText(note,'V036.1.52 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
  }catch(e){if(manual||!liveRevision)setText(updatePanel,'UPDATE FAILED - RETRY');console.warn('Scene update',e);}finally{syncing=false;}
 }
 
