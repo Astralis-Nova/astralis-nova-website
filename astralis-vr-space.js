@@ -53,7 +53,12 @@ export function galaxyCatalogue(count,seed=29112) {
     const thickness=(random()+random()+random()-1.5)*(bulge?6:1.6);
     positions.push(Math.cos(angle)*r,thickness,Math.sin(angle)*r);
     const warmth=bulge||r<11;
-    colors.push(...(warmth?[1,.78+random()*.13,.51+random()*.17]:random()<.1?[.93,.56,.72]:[.55+random()*.23,.74+random()*.18,1]));
+    const patch=.5+.5*Math.sin(r*.38+arm+Math.sin(angle*3));
+    const tint=random();
+    const color=warmth?[1,.76+.17*tint,.52+.24*tint]:
+      tint<.43?[.81,.87,1]:patch>.82?[.98,.58,.77]:
+      patch<.17?[.55,.85,.91]:patch>.58?[.73,.65,1]:[.54,.69,1];
+    colors.push(...color);
     sizes.push(warmth?1.2+random()*1.5:.85+Math.pow(random(),4)*2.2);
     brightness.push(warmth?.38+random()*.45:.15+random()*.7);
   }
