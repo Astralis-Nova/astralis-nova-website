@@ -68,7 +68,25 @@ export function galaxyCatalogue(count,seed=29112) {
 export function createDeepSpace(T,parent,modelLoader,onStatus=()=>{}) {
   const rotor=new T.Group(),galaxy=new T.Group(),batches=[],resources=[];
   galaxy.name='Rotating stellar spiral';galaxy.position.set(12,19,-146);galaxy.rotation.set(.92,0,.16);
-  rotor.add(points(T,galaxyCatalogue(7600)));galaxy.add(rotor);parent.add(galaxy);
+  const disk=new T.Mesh(new T.PlaneGeometry(136,136),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 p;
+    void main(){
+      vec2 q=vec2(p.x,-p.y);float r=length(q),a=atan(q.y,q.x+.00001);
+      float knots=sin(.62*q.x+sin(.38*q.y))*cos(.45*q.y+.11*q.x);
+      float phase=2.*(a-2.5*log((r+10.)/18.))-.14*sin(.18*r)-.10*knots;
+      float arm=exp(-2.8*(1.-cos(phase))),dust=exp(-17.*(1.-cos(phase+.34+.09*knots)));
+      float core=exp(-r*r/80.),halo=exp(-r/24.);
+      vec3 color=mix(vec3(.46,.59,.78),vec3(.83,.58,.71),smoothstep(.36,.91,knots)*arm);
+      color=mix(color,vec3(1.,.84,.59),min(1.,core*2.+halo*.35));
+      color*=1.-.65*dust*smoothstep(4.,13.,r);
+      gl_FragColor=vec4(color,(1.-smoothstep(49.,65.,r))*clamp(core+.22*halo+.62*arm*(.8+.2*knots),0.,.94));
+      #include <colorspace_fragment>
+    }`
+  }));
+  disk.rotation.x=-Math.PI/2;disk.renderOrder=-2;
+  rotor.add(disk,points(T,galaxyCatalogue(2600)));galaxy.add(rotor);parent.add(galaxy);
   const pose=new T.Object3D();let disposed=false,loaded=0;
   const models=[['Bennu','/assets/deep-space/nasa-bennu.glb',28],['Eros','/assets/deep-space/nasa-eros.glb',20]];
   const ready=Promise.all(models.map(([name,url,count],family)=>new Promise(resolve=>{
