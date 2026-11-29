@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.55</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.56</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
-import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.55';
+import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.56';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.38';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.55';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.56';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -750,7 +750,7 @@ function paint(m,txt,accent='#c2a5ff',kind='pill'){
 }
 const title=tile(1.02,.15,-.23,.46);paint(title,'ASTRALIS NOVA • NEXUS','#dfcaff','text');
 const exitTile=tile(.46,.15,.53,.46,{exitVR:true});paint(exitTile,'EXIT VR','#ff9aaf');
-const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.55','#b6dcfa','text');
+const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.56','#b6dcfa','text');
 const updatePanel=tile(1.45,.13,0,.14);paint(updatePanel,'NEXUS READY','#b6dcfa','text');
 const transcript=tile(1.80,.66,0,-1.45);transcript.material.map.image.width=1024;transcript.material.map.image.height=360;
 function paintTranscript(message){
@@ -902,13 +902,20 @@ function getLocalVoiceModel(){
  })().catch(e=>{localVoiceModel=null;throw e;});return localVoiceModel;
 }
 let wakeDeadline=0;
+function normalizePadSpeech(words){
+ return words.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+}
+function padDestination(words){
+ const phrase=' '+normalizePadSpeech(words)+' ';
+ const worlds=Object.values(vrWorlds);
+ return worlds.find(w=>[w.name,...w.aliases,...(w.id==='wild'?['wild planet','wild encounter']:[])].some(alias=>phrase.includes(' '+normalizePadSpeech(alias)+' ')));
+}
 function scottyCommand(words){
  if(beamFrom)return;
- const normalize=s=>s.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
- const request=normalize(words).replace(/^scott(?:y|ie)\b/,'').trim();
+ const request=normalizePadSpeech(words).replace(/^(?:scott(?:y|ie)\s*)+/,'').trim();
  if(!request||/^(?:beam|transport|take) me here$/.test(request)){speakNova("Scotty here. Where to, Captain?");return;}
  const target=request.replace(/^(?:please )?(?:beam|transport|take) (?:me|us) (?:back )?to (?:the )?/,'').replace(/ please$/,'');
- const destination=Object.values(vrWorlds).find(w=>[w.name,...w.aliases].some(alias=>normalize(alias)===target));
+ const destination=padDestination(request);
  const dock=['ship','space dock','bridge'].includes(target);
  if(!destination&&!dock){speakNova("Transporter ready. I can take you to First Orbit, Scripture Nexus, Emerald Wisdom, Toon Planet, Rainbow Promise, Father's House, Faith Stories, or Wild Encounters. Which world would you like?");return;}
  beamDestination=destination?{id:destination.id,region:0}:null;
@@ -916,8 +923,12 @@ function scottyCommand(words){
  beamStarted=performance.now()*.001;
 }
 function handleWakeSpeech(spoken){
- if(guideSpeaking||window.speechSynthesis?.speaking)return;
  const words=spoken.toLowerCase().trim();
+ const duringGreeting=lastNovaMessage==='Scotty here. Where to, Captain?';
+ if(onTransportPad&&padDestination(words)&&(duringGreeting||!(guideSpeaking||window.speechSynthesis?.speaking))){
+   scottyCommand(words);return;
+ }
+ if(guideSpeaking||window.speechSynthesis?.speaking)return;
  if(/^(?:scotty|scottie)\b/i.test(words)){if(onTransportPad)scottyCommand(words);return;}
  const prefix=/^(?:nexus|nova|astralis|computer)\b[\s,:.!?-]*/i.exec(words);
  if(!prefix && performance.now()>=wakeDeadline && !(onTransportPad&&(/^(?:transport|beam|take) me to\b/i.test(words)||Object.values(vrWorlds).some(w=>w.aliases.includes(words.replace(/[.!?]$/,''))))))return;
@@ -1511,6 +1522,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
  const scottyGlow=new T.Mesh(new T.SphereGeometry(.19,28,20),
    new T.MeshBasicMaterial({color:0x439dff,transparent:true,opacity:.22,depthWrite:false}));
  scottyOrb.add(scottyCore,scottyGlow);
+ scottyCore.userData.scotty=true;
  const streakPoints=[];
  for(let i=0;i<32;i++){
    const angle=i*2.4,x=Math.cos(angle),z=Math.sin(angle);
@@ -1532,7 +1544,8 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
    transporter.rotation.y=atDock?Math.PI:0;
    currentView().getWorldPosition(beamEye);
    const near=Math.hypot(beamEye.x-transporter.position.x,beamEye.z-transporter.position.z)<1.48;
-   scottyOrb.position.y=1.2+.035*Math.sin(t*2);
+   const orbitAngle=t*.32;
+   scottyOrb.position.set(1.54*Math.sin(orbitAngle),1.35+.17*Math.sin(t*.85),1.54*Math.cos(orbitAngle));
    scottyGlow.scale.setScalar(1+.07*Math.sin(t*(near?5:2)));
    if(near&&!onTransportPad)speakNova("Scotty here. Where to, Captain?");
    onTransportPad=near;
@@ -1549,7 +1562,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
    else{switchNativeWorld(null);placeWithHeight([2.8,0,17]);}
  }
 
- function activeTargets(){const modal=layoutReportPanel.visible?layoutReportTargets:layoutPanel.visible?layoutTargets.filter(m=>m.visible):sciencePanel.visible?scienceTargets.filter(m=>m.visible&&(m!==scienceRadar||currentRole==='Stellar Cartography')):musicPanel.visible?musicTargets.filter(m=>m.visible):pageGroup.visible?pageControls:orbPrompt.visible?promptButtons:nexus.visible?nexusTargets.filter(m=>m.visible):null;if(modal)return nova.visible?[...modal,novaHit]:modal;return (onToon||nativeWorld)?[novaHit,...(nativeWorld?.exhibits||[])]:[...targets,...benchLayouts.map(st=>st.hit),...finderHitTargets];}
+ function activeTargets(){const modal=layoutReportPanel.visible?layoutReportTargets:layoutPanel.visible?layoutTargets.filter(m=>m.visible):sciencePanel.visible?scienceTargets.filter(m=>m.visible&&(m!==scienceRadar||currentRole==='Stellar Cartography')):musicPanel.visible?musicTargets.filter(m=>m.visible):pageGroup.visible?pageControls:orbPrompt.visible?promptButtons:nexus.visible?nexusTargets.filter(m=>m.visible):null;if(modal)return nova.visible?[...modal,novaHit]:modal;const padControls=onTransportPad?[scottyCore]:[];return (onToon||nativeWorld)?[...padControls,novaHit,...(nativeWorld?.exhibits||[])]:[...padControls,...targets,...benchLayouts.map(st=>st.hit),...finderHitTargets];}
 const orbPrompt=new T.Group();scene.add(orbPrompt);orbPrompt.visible=false;
 const promptButtons=[];
 function promptTile(w,h,x,y,action,caption){
@@ -1614,7 +1627,7 @@ async function syncScene(manual=true){
  const next=data.objects.filter(o=>!(o.type==='sphere'&&o.color.toLowerCase()==='#89dfff')).map(o=>{const m=new T.Mesh(o.type==='sphere'?new T.SphereGeometry(o.size,24,16):new T.BoxGeometry(o.size,o.size,o.size),new T.MeshStandardMaterial({color:o.color,emissive:o.color,emissiveIntensity:.25}));m.position.fromArray(o.position);return m;});
  for(const child of [...liveGroup.children]){liveGroup.remove(child);child.geometry.dispose();child.material.dispose();}
  if(next.length)liveGroup.add(...next);novaHome.fromArray(data.nova.position);nova.scale.setScalar(data.nova.scale);sky.material.color.set(data.starColor);if(nativeWorld||onToon)bridgeBackground.set(data.background);else scene.background.set(data.background);
- liveRevision=data.revision;setText(note,'V036.1.55 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
+ liveRevision=data.revision;setText(note,'V036.1.56 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
  }catch(e){if(manual||!liveRevision)setText(updatePanel,'UPDATE FAILED - RETRY');console.warn('Scene update',e);}finally{syncing=false;}
 }
 
@@ -1789,6 +1802,7 @@ const desired=isBench&&!st.exterior?forward:new T.Vector3(0,0,-1).applyQuaternio
 function activate(){
  const hit=ray.intersectObjects(activeTargets())[0];if(!hit)return;
  const data=hit.object.userData;
+ if(data.scotty){showNexus(true);expanded=true;menuPage=0;refreshNexus();return;}
  if(data.knowledge){unlockVoiceAudio();speakNova(planetShapeLesson,true);return;}
  if(Number.isInteger(data.finderToggle)){const i=data.finderToggle;finderSelection=i;finderLastSelected=i;finderActive=finderActive===i?-1:i;finderLines.forEach((line,j)=>line.visible=j===finderActive);speakNova(starNames[i]+(finderActive===i?' trace on.':' trace off.'));return;}
  if(data.layoutReportAction){layoutReportAction(data.layoutReportAction);return;}
