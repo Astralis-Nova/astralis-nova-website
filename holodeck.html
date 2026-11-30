@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.61</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.62</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
@@ -816,6 +816,12 @@ function cancelNovaAudio(){
  if(voiceSource){voiceSource.onended=null;try{voiceSource.stop();}catch{}voiceSource.disconnect();voiceSource=null;}
  window.speechSynthesis?.cancel();guideSpeaking=false;
 }
+function nexusEnglishVoice(voices){
+ const english=voices.filter(v=>/^en(?:[-_]|$)/i.test(v.lang));
+ return english.find(v=>/^en[-_]VN(?:[-_]|$)/i.test(v.lang)||/vietnam/i.test(v.name))
+   ||voices.find(v=>/^vi(?:[-_]|$)/i.test(v.lang)&&/multilingual/i.test(v.name));
+}
+window.speechSynthesis?.getVoices();
 async function speakNova(message,explicitPlayback=false,audioOnly=false){
  lastNovaMessage=message;
  if(!audioOnly){status.textContent=message;paintTranscript(message);if(nexus.visible)setNexusStatus('NOVA GUIDE');}
@@ -823,7 +829,8 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
  if(!guideVoice&&!explicitPlayback)return;
  const sequence=voiceSequence;
  if(explicitPlayback&&voiceContext?.state==='suspended'){try{await voiceContext.resume();}catch{}}
- const clip=(await voiceClips)[message];
+ const preferredVoice=audioOnly?null:nexusEnglishVoice(window.speechSynthesis?.getVoices()||[]);
+ const clip=preferredVoice?null:(await voiceClips)[message];
  if(sequence!==voiceSequence)return;
  if(clip&&voiceContext?.state==='running'){
    try{
@@ -837,7 +844,10 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
  }
  if(sequence!==voiceSequence||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
  try{
-   const u=new SpeechSynthesisUtterance(message);u.lang='en-US';u.rate=.94;
+   const u=new SpeechSynthesisUtterance(message);u.lang='en-US';
+   if(preferredVoice){u.voice=preferredVoice;if(/^en/i.test(preferredVoice.lang))u.lang=preferredVoice.lang;}
+   u.rate=audioOnly ? .94 : 1.04;
+   if(!audioOnly)u.pitch=1.06;
    u.onstart=()=>{if(sequence===voiceSequence)guideSpeaking=true;};
    u.onend=u.onerror=()=>{if(sequence===voiceSequence)guideSpeaking=false;};
    speechSynthesis.speak(u);
@@ -847,8 +857,8 @@ const guideDescriptions=vrWorlds.toon.regions.map(r=>r.description);
 function activeWorld(){return onToon?vrWorlds.toon:nativeWorld?.world||null;}
 function describeWorld(){return onToon?guideDescriptions[toonLevel]:nativeWorld?.region.description||'You are aboard the Astralis exploration starship. Choose a world inside Nova to travel without leaving VR.';}
 function guideAction(action){
- if(action==='voice'){guideVoice=!guideVoice;if(!guideVoice){cancelNovaAudio();setNexusStatus('GUIDE VOICE OFF');}else speakNova('Nova guide voice enabled.');return;}
- if(action==='back'){closePage();if(onToon)switchToon(false);else if(nativeWorld)switchNativeWorld(null);else if(currentView().getWorldPosition(new T.Vector3()).z>9.05){goToShipDeck(false);return;}else showNexus(false);speakNova('Welcome aboard the Astralis.');return;}
+ if(action==='voice'){guideVoice=!guideVoice;if(!guideVoice){cancelNovaAudio();setNexusStatus('GUIDE VOICE OFF');}else speakNova('Nexus online, Captain! Where shall we explore?');return;}
+ if(action==='back'){closePage();if(onToon)switchToon(false);else if(nativeWorld)switchNativeWorld(null);else if(currentView().getWorldPosition(new T.Vector3()).z>9.05){goToShipDeck(false);return;}else showNexus(false);speakNova('Welcome aboard the Astralis, Captain! I saved you the best seat.');return;}
  if(action==='describe'){speakNova(describeWorld());return;}
  if(action==='original'){const world=activeWorld();if(world)openPage(world.path);else speakNova('Choose a planet first to read its original page.');return;}
  const world=activeWorld();if(!world){speakNova('Choose a planet before changing regions.');return;}
@@ -884,7 +894,7 @@ function runCommand(raw){if(onTransportPad&&/^scott(?:y|ie)\b/i.test(raw.trim())
  if(/^(help|commands)$/.test(q)){speakNova("In VR, say Nova, Nexus, Astralis, or Computer before a command. Try Toon Planet, Rainbow Promise, Father's House, Wild Encounters, Emerald Wisdom, First Orbit, Scripture Nexus, Faith Stories, ocean, desert, orbit, burrows, next region, original page, return to ship, or where am I.");return;}
  if(/where am i|about|tell me|what is|describe/.test(q)){speakNova(describeWorld());return;}
  if(/original page|read page/.test(q)){guideAction('original');return;}
- if(/voice on|\bunmute\b/.test(q)){guideVoice=true;speakNova('Nova guide voice enabled.');return;}
+ if(/voice on|\bunmute\b/.test(q)){guideVoice=true;speakNova('Nexus online, Captain! Where shall we explore?');return;}
  if(/voice off|\bmute\b/.test(q)){guideVoice=false;cancelNovaAudio();setNexusStatus('GUIDE VOICE OFF');return;}
  const destination=Object.values(vrWorlds).find(w=>w.aliases.some(alias=>(' '+q+' ').includes(' '+alias+' ')));
  if(destination){const region=destination.id==='fathers'&&/lazarus|bethany/.test(q)?1:destination.id==='wild'&&/jimmi/.test(q)?1:destination.id==='rainbow'&&/aboard|board|ark/.test(q)?2:destination.id==='rainbow'&&/shore/.test(q)?1:0;if(onTransportPad){if(!beamFrom){beamFrom=activeWorld()?.id||'dock';beamDestination={id:destination.id,region};beamStarted=performance.now()*.001;}}else travelWorld(destination.id,region);return;}
@@ -892,7 +902,7 @@ function runCommand(raw){if(onTransportPad&&/^scott(?:y|ie)\b/i.test(raw.trim())
  if(/garden/.test(q)&&nativeWorld?.world.id==='fathers'){setNativeRegion(0);return;}
  if(/ocean|underwater|burrow|underground|desert|surface|orbit/.test(q)){const region=/ocean|underwater/.test(q)?3:/burrow|underground/.test(q)?2:/desert|surface/.test(q)?1:0;travelWorld('toon',region);return;}
  if(/lights|lighting/.test(q)){if(activeWorld()){speakNova('Ship lighting is available aboard the Astralis.');return;}handleShipAction('lights');return;}
- speakNova('I do not have that command yet. Try Exit VR or select the Exit VR button.');
+ speakNova('That one escaped my training, Captain. Say help for the command list, or select Exit VR to leave.');
  if(nexus.visible)setNexusStatus('HEARD: '+q.slice(0,55));
 }
 let localVoiceModel=null;
