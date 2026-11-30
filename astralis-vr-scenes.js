@@ -289,11 +289,161 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
       p.position.set(Math.cos(a)*r+Math.sin(i*2)*.7,.7+i%8*.32,Math.sin(a)*r+Math.cos(i*3)*.3);p.scale.set(.6,1.5,.6);
     });
   }
+  const fieldLogs=[
+  {
+    "title": "The Ocotillo Harvest: Ants on the Move",
+    "reading": "“Working near the wash, I noticed ants on the ocotillo. Tiny green leaves were falling. Down on the ground, ants picked them up and carried them away, all following the same path.”",
+    "clips": [
+      {
+        "label": "🎥 The actual encounter",
+        "src": "/wild-media/ocotillo-harvest-2026-11-16.mp4"
+      }
+    ]
+  },
+  {
+    "title": "Jimmitty the Cricket",
+    "reading": "Field commentary “I’m not lost. I’m conducting a hop-by inspection.”",
+    "clips": []
+  },
+  {
+    "title": "Hidden in Plain Sight",
+    "reading": "“Before and after. First video—do you see the snake? Then I relocated the rattler and bumped the tote so he would move faster. That got him going.”",
+    "clips": [
+      {
+        "label": "Can you see the rattler?",
+        "folder": "sep-24-2026-rattler/before",
+        "parts": 8
+      },
+      {
+        "label": "The tote bump changed the mood",
+        "folder": "sep-24-2026-rattler/after",
+        "parts": 7
+      }
+    ]
+  },
+  {
+    "title": "Double Snake Day",
+    "reading": "“Found two snakes in the yard today. One was a gopher snake. The other was a baby rattlesnake that I almost stepped on because I didn't see it. Arizona apparently scheduled a double feature.”",
+    "clips": [
+      {
+        "label": "Gopher Snake — yard video",
+        "folder": "gopher-720",
+        "parts": 7
+      },
+      {
+        "label": "Young Rattlesnake — bucket video",
+        "folder": "rattlesnake-720",
+        "parts": 8
+      }
+    ]
+  },
+  {
+    "title": "Two Rattlers, One Release Day",
+    "reading": "“Two rattlesnakes in one day. Both were caught around the property and released away from the house. Apparently the desert had scheduled another double feature before I knew that was going to become a theme.”",
+    "clips": [
+      {
+        "label": "Rattler #1 — close view",
+        "folder": "oct-25-2025/container",
+        "parts": 5
+      },
+      {
+        "label": "Rattler #2 — nighttime release",
+        "folder": "oct-25-2025/night",
+        "parts": 18
+      },
+      {
+        "label": "Rattler #1 — daylight release",
+        "folder": "oct-25-2025/daylight",
+        "parts": 2
+      }
+    ]
+  },
+  {
+    "title": "Loss, Then a Little Life",
+    "reading": "“It’s been a rough few days. Coyotes broke through what I thought was a secure zone on my property. I lost my duck and five of my chickens—including Trader Joe. That one hits the hardest.”",
+    "clips": [
+      {
+        "label": "Coyote inside the secured area",
+        "folder": "oct-2025-coyote-loss/coyote",
+        "parts": 1
+      },
+      {
+        "label": "Chick hatching · birth footage",
+        "folder": "oct-2025-coyote-loss/hatching",
+        "parts": 31
+      },
+      {
+        "label": "Up on its feet",
+        "folder": "oct-2025-coyote-loss/hatchling",
+        "parts": 2
+      }
+    ]
+  }
+];
+  let fieldPlayer=null;
+  function stopFieldClip(){
+    if(!fieldPlayer)return;
+    const {video,screen,poster,map,url,controller,color}=fieldPlayer;
+    fieldPlayer=null;controller.abort();video.pause();video.removeAttribute('src');video.load();
+    screen.material.color.setHex(color);screen.material.map=poster;screen.material.needsUpdate=true;map.dispose();
+    if(url)URL.revokeObjectURL(url);
+  }
+  async function playFieldClip(screen,clip,announce){
+    const toggle=fieldPlayer?.screen===screen&&fieldPlayer.clip===clip;
+    stopFieldClip();if(toggle)return;
+    const video=document.createElement('video');video.playsInline=true;
+    const controller=new AbortController(),map=new T.VideoTexture(video);map.colorSpace=T.SRGBColorSpace;
+    const player={screen,clip,video,controller,map,poster:screen.material.map,color:screen.material.color.getHex(),url:null};fieldPlayer=player;
+    try{
+      if(clip.src)video.src=clip.src;
+      else{
+        announce('Loading '+clip.label+'.');
+        const parts=[];
+        for(let i=0;i<clip.parts;i++){
+          const path='/wild-media/'+clip.folder+'/part-'+String(i).padStart(2,'0')+'.b64';
+          const response=await fetch(path,{signal:controller.signal});
+          if(!response.ok)throw Error('Footage unavailable');
+          parts.push(Uint8Array.from(atob((await response.text()).trim()),c=>c.charCodeAt(0)));
+        }
+        if(fieldPlayer!==player)return;
+        video.src=player.url=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));
+      }
+      await video.play();if(fieldPlayer!==player)return;
+      screen.material.color.setHex(0xffffff);screen.material.map=map;screen.material.needsUpdate=true;
+      video.onended=()=>{if(fieldPlayer===player)stopFieldClip();};
+    }catch{if(fieldPlayer===player){stopFieldClip();announce('Footage could not play. Select the clip to try again.');}}
+  }
+  function wildTrail(parent){
+    const images=['/wild-media/sep-24-2026-rattler/before-poster.jpg','/wild-media/jimmitty-original.jpg','/wild-media/sep-24-2026-rattler/after-poster.jpg','/wild-media/gopher-snake-original.jpg'];
+    for(let i=0;i<4;i++){
+      const arc=new T.CylinderGeometry(26,26,13,32,1,true,i*Math.PI/2,Math.PI/2);
+      const mat=new T.MeshBasicMaterial({map:texture(images[i]),side:T.BackSide,color:0xc2b8a2});
+      mesh(parent,arc,mat,0,5.8,0);
+    }
+    fieldLogs.forEach((log,i)=>{
+      const angle=i*Math.PI/3,station=new T.Group();
+      station.position.set(9*Math.sin(angle),0,-9*Math.cos(angle));station.rotation.y=-angle;parent.add(station);
+      const image=[0,1,0,3,2,2][i];
+      const screen=[1,2,3].includes(i)?photo(station,images[image],3.2,1.8,0,2.65,0):mesh(station,new T.PlaneGeometry(3.2,1.8),new T.MeshBasicMaterial({color:0x302e26}),0,2.65,0);
+      if(i===5||i===2){
+        const wood=material(0x70513c);
+        for(let post=-3;post<=3;post++)box(station,.12,1.5,.13,wood,post,.75,-1.3);
+        for(const height of [.46,1.14])box(station,6.3,.12,.12,wood,0,height,-1.3);
+      }
+      readingStand(station,0,.12,log.title,log.reading);
+      log.clips.forEach((clip,j)=>{
+        const x=(j-(log.clips.length-1)/2)*2.18;
+        readingStand(station,x,1.35,'▶ '+clip.label,'');
+        exhibits[exhibits.length-1].userData.fieldClip=announce=>playFieldClip(screen,clip,announce);
+      });
+    });
+  }
   function buildWild(parent,index) {
     sky(parent,0x4b7795,0xe1c69e);ground(parent,0xa48e6b,.23);mountains(parent,0x847d6b);ocotillos(parent);
     instances(parent,new T.DodecahedronGeometry(.35,0),material(0x84755f),55,(p,i)=>{
       const a=i*2.39996,r=5+i%9;p.position.set(Math.cos(a)*r,.06,Math.sin(a)*r);p.scale.set(1.5,.5,1);p.rotation.y=i;
     });
+    wildTrail(parent);
     if(index===0) {
       // Enlarged illustrative workers; the source log keeps species identification tentative.
       const antGroup=new T.Group();parent.add(antGroup);
@@ -427,14 +577,14 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
     else buildReadingHall(child);
   });
   return {
-    group,world,exhibits,
+    group,world,get exhibits(){return exhibits.filter(target=>{let node=target;while(node&&node!==regions[current])node=node.parent;return !!node;});},
     get regionIndex(){return current;},
     get region(){return regionFor(world,current);},
-    setRegion(index=0){const next=regionFor(world,index);current=world.regions.indexOf(next);regions.forEach((r,i)=>r.visible=i===current);return next;},
+    setRegion(index=0){stopFieldClip();const next=regionFor(world,index);current=world.regions.indexOf(next);regions.forEach((r,i)=>r.visible=i===current);return next;},
     canWalk(x,z){return canWalkRegion(regionFor(world,current),x,z);},
     update(time){if(!disposed)for(const motion of motions)if(motion.parent===regions[current])motion.tick(time);},
     dispose(){
-      if(disposed)return;disposed=true;group.removeFromParent();
+      if(disposed)return;disposed=true;stopFieldClip();group.removeFromParent();
       const geometries=new Set(),materials=new Set();
       group.traverse(object=>{
         if(object.geometry)geometries.add(object.geometry);
