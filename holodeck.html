@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.62</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.63</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.61';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.38';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.61';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.63';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -887,10 +887,12 @@ function runCommand(raw){if(onTransportPad&&/^scott(?:y|ie)\b/i.test(raw.trim())
  if(/^(eva|engage eva|spacewalk|fly into space)$/.test(q)){startEVA();return;}
  if(/^(eva speed|flight speed)$/.test(q)){cycleEVA();return;}
  if(/^(exterior|exterior deck|exterior observation deck|airlock|go outside)$/.test(q)){goToShipDeck(true);return;}
+ if(activeWorld()&&/\bholodeck\b/.test(q)){guideAction('back');return;}
  if(/^(bridge|return to bridge|back to bridge)$/.test(q)){goToShipDeck(false);return;}
  if(/return|beam.*back|back to (the )?(ship|astralis)/.test(q)){guideAction('back');return;}
  if(/^(next|descend)|next region|next level/.test(q)){guideAction('next');return;}
  if(/^(previous|prev)|previous region|previous level/.test(q)){guideAction('prev');return;}
+ if(/\b(help|commands)\b/.test(q)&&activeWorld()?.id==='wild'){speakNova('Walk the field trail. Select a title for the field log, or a play button for footage. Say Nexus, next region for Jimmitty, or Nexus, beam me to the holodeck to return.');return;}
  if(/^(help|commands)$/.test(q)){speakNova("In VR, say Nova, Nexus, Astralis, or Computer before a command. Try Toon Planet, Rainbow Promise, Father's House, Wild Encounters, Emerald Wisdom, First Orbit, Scripture Nexus, Faith Stories, ocean, desert, orbit, burrows, next region, original page, return to ship, or where am I.");return;}
  if(/where am i|about|tell me|what is|describe/.test(q)){speakNova(describeWorld());return;}
  if(/original page|read page/.test(q)){guideAction('original');return;}
@@ -1842,6 +1844,7 @@ function activate(){
  if(data.returnBridge){if(onToon)switchToon(false);else switchNativeWorld(null);return;}
  if(data.toonAction){if(data.toonAction==='back')switchToon(false);else setToonLevel((toonLevel+(data.toonAction==='next'?1:3))%4);return;}
  if(data.storyPath){openPage(data.storyPath);return;}
+ if(data.fieldClip){data.fieldClip(message=>speakNova(message));return;}
  if(data.reading){showNexus(true);speakNova(data.reading);return;}
  if(data.nova){openOrbPrompt();return;}
  if(data.promptAction){
