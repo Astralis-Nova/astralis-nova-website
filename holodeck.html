@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.63</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.64</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.61';
-import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.38';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.63';
+import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.64';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.64';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -1708,7 +1708,8 @@ function tickToonSource(t){if(t-toonSourceLast>=.033){toonSourceLast=t;toonFrame
 function setToonLevel(i){toonLevel=i;toonZones.forEach((g,j)=>g.visible=j===i);scene.background.set(zoneColors[i]);scene.fog=i===3?new T.FogExp2(0x0a405b,.029):i===2?new T.Fog(0x30241e,10,39):i===1?new T.Fog(0x182334,28,86):null;placeWithHeight([0,0,5]);scene.updateMatrixWorld(true);anchorToonNav();setText(toonTitle,toonNames[i]);showToonRegion();status.textContent='Toon Planet • '+toonNames[i];}
 function switchToon(enter,region=0){if(enter===onToon)return;if(shipHum)shipHum.gain.gain.value=enter?0:.035;showNexus(false);if(enter){bridgeBackground.copy(scene.background);savedRig.copy(rig.position);savedYaw=rig.rotation.y;}onToon=enter;toon.visible=enter;toonNav.visible=false;for(const o of bridgeObjects)o.visible=!enter;galaxy.visible=sky.visible=liveGroup.visible=!enter;nova.visible=true;if(enter){setToonLevel(region);startToonSource();speakNova(guideDescriptions[region]);}else{closeToonSource();scene.fog=null;scene.background.copy(bridgeBackground);rig.position.copy(savedRig);rig.rotation.y=savedYaw;nova.position.copy(novaHome);status.textContent='Bridge online.';}if(!renderer.xr.isPresenting){camera.position.set(0,1.65,enter?0:5);camera.rotation.set(0,0,0);}}
 const bridgeBackground=new T.Color();const savedRig=new T.Vector3();let savedYaw=0;
-function guideSideOffset(){return nativeWorld?.world.id==='faith'?3.6:.8;}
+function guideSideOffset(){if(nativeWorld?.world.id==='wild')return 4;
+ return nativeWorld?.world.id==='faith'?3.6:.8;}
 function setNativeRegion(index){
  if(!nativeWorld)return;showNexus(false);
  const region=nativeWorld.setRegion(index);scene.background.set(region.color);
@@ -1844,6 +1845,7 @@ function activate(){
  if(data.returnBridge){if(onToon)switchToon(false);else switchNativeWorld(null);return;}
  if(data.toonAction){if(data.toonAction==='back')switchToon(false);else setToonLevel((toonLevel+(data.toonAction==='next'?1:3))%4);return;}
  if(data.storyPath){openPage(data.storyPath);return;}
+ if(data.advanceNotes){data.advanceNotes();return;}
  if(data.fieldClip){data.fieldClip(message=>speakNova(message));return;}
  if(data.reading){showNexus(true);speakNova(data.reading);return;}
  if(data.nova){openOrbPrompt();return;}
@@ -1951,7 +1953,7 @@ canvas.addEventListener('pointerleave',()=>{mouseAim=null;setPlanetHover(null);}
 renderer.xr.addEventListener('sessionstart',()=>{if(evaActive)endEVA(false);closeScience();musicPanel.visible=false;viewerPose.reset();eyeHeightOffset=0;pendingXRSpawn=[0,0,5];camera.rotation.set(0,0,0);rig.position.set(0,0,5);rig.rotation.set(0,0,0);walkTime=0;turnReady=true;closePage();if(onToon)switchToon(false);if(nativeWorld)switchNativeWorld(null);rig.position.set(0,0,5);rig.rotation.set(0,0,0);stopVoice();startLocalVoice(true);});renderer.xr.addEventListener('sessionend',()=>{if(evaActive)endEVA();seatedState=null;layoutReportPanel.visible=false;closeLayoutStation(true);layoutEnabled=false;stopVoice();cancelNovaAudio();closeScience();musicPanel.visible=false;pendingXRSpawn=null;viewerPose.reset();if(shipAudio){shipAudio.close().catch(()=>{});shipAudio=null;shipHum=null;}closePage();if(onToon)switchToon(false);if(nativeWorld)switchNativeWorld(null);showNexus(false);eyeHeightOffset=0;rig.position.set(0,0,0);rig.rotation.set(0,0,0);camera.position.set(0,1.65,5);camera.rotation.set(pitch,yaw,0,'YXZ')});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 // Keep Nova's center at least 2.5 horizontal meters from the tracked headset.
-const novaMinDistance=2.5;
+
 const novaEye=new T.Vector3(),novaOffset=new T.Vector3(),novaFacing=new T.Quaternion();
 function keepNovaClear(){
  if(!renderer.xr.isPresenting)return;
@@ -1960,6 +1962,7 @@ function keepNovaClear(){
  orb.getWorldPosition(novaOffset).sub(novaEye);
  novaOffset.y=0;
  const distance=novaOffset.length();
+ const novaMinDistance=nativeWorld?.world.id==='wild'?4:2.5;
  if(distance>=novaMinDistance)return;
  if(distance<.001){
    novaOffset.set(0,0,-1).applyQuaternion(view.getWorldQuaternion(novaFacing));

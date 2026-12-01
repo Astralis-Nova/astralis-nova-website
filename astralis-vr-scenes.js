@@ -413,6 +413,40 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
       video.onended=()=>{if(fieldPlayer===player)stopFieldClip();};
     }catch{if(fieldPlayer===player){stopFieldClip();announce('Footage could not play. Select the clip to try again.');}}
   }
+  const fieldArticles=world.id==='wild'?fetch(world.path).then(async response=>{
+    if(!response.ok)return new Map();
+    const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+    return new Map(Array.from(doc.querySelectorAll('article.encounter-feature'),article=>{
+      const title=article.querySelector('h2')?.textContent.trim();
+      article.querySelectorAll('script,style,video,button').forEach(el=>el.remove());
+      return [title,article.textContent.replace(/\s+/g,' ').trim()];
+    }));
+  }).catch(()=>new Map()):null;
+  function instrumentDisplay(parent,x,y,width,height){
+    const canvas=document.createElement('canvas');canvas.width=960;canvas.height=Math.round(960*height/width);
+    const ctx=canvas.getContext('2d'),map=new T.CanvasTexture(canvas);
+    map.colorSpace=T.SRGBColorSpace;textures.add(map);
+    const surface=mesh(parent,new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map}),x,y,.105);
+    exhibits.push(surface);
+    function paint(heading,lines,action){
+      ctx.fillStyle='#09232b';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle='#d7f8ef';ctx.font='bold 36px system-ui';ctx.fillText(heading,22,38,916);
+      ctx.font='30px system-ui';lines.forEach((line,i)=>ctx.fillText(line,22,82+i*33,916));
+      ctx.fillStyle='#89d6bd';ctx.font='23px system-ui';ctx.fillText(action,22,canvas.height-9,916);
+      map.needsUpdate=true;
+    }
+    function paginate(content){
+      ctx.font='30px system-ui';const lines=[];let line='';
+      for(const word of content.split(/\s+/)){
+        const next=line?line+' '+word:word;
+        if(line&&ctx.measureText(next).width>916){lines.push(line);line=word;}else line=next;
+      }
+      lines.push(line);const pages=[];
+      for(let i=0;i<lines.length;i+=5)pages.push(lines.slice(i,i+5));
+      return pages;
+    }
+    return {surface,paint,paginate};
+  }
   function wildTrail(parent){
     const images=['/wild-media/sep-24-2026-rattler/before-poster.jpg','/wild-media/jimmitty-original.jpg','/wild-media/sep-24-2026-rattler/after-poster.jpg','/wild-media/gopher-snake-original.jpg'];
     for(let i=0;i<4;i++){
@@ -430,11 +464,31 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
         for(let post=-3;post<=3;post++)box(station,.12,1.5,.13,wood,post,.75,-1.3);
         for(const height of [.46,1.14])box(station,6.3,.12,.12,wood,0,height,-1.3);
       }
-      readingStand(station,0,.12,log.title,log.reading);
+      const alloy=material(0x21333d,{metalness:.65,roughness:.42});
+      box(station,1.4,.94,.65,alloy,0,.47,.95);
+      const deck=new T.Group();deck.position.set(0,1.14,1);deck.rotation.x=-.65;station.add(deck);
+      box(deck,5.9,1.02,.18,alloy);
+      const port=new T.MeshBasicMaterial({color:0x69cac0});
+      box(deck,5.62,.025,.04,port,0,.47,.105);
+      const notes=instrumentDisplay(deck,-1.4,0,2.72,.83);
+      let pages=[],page=0;
+      function showPage(){
+        notes.paint(log.title,pages[page],pages.length>1?'SELECT TO ADVANCE   '+(page+1)+' / '+pages.length:'FIELD OBSERVATION');
+      }
+      function setNotes(content){
+        pages=notes.paginate(content);page=0;showPage();
+      }
+      setNotes(log.reading);
+      notes.surface.userData.advanceNotes=()=>{page=(page+1)%pages.length;showPage();};
+      fieldArticles.then(articles=>{
+        const content=articles.get(log.title);
+        if(!disposed&&content)setNotes(content);
+      });
       log.clips.forEach((clip,j)=>{
-        const x=(j-(log.clips.length-1)/2)*2.18;
-        readingStand(station,x,1.35,'▶ '+clip.label,'');
-        exhibits[exhibits.length-1].userData.fieldClip=announce=>playFieldClip(screen,clip,announce);
+        const height=.8/log.clips.length;
+        const control=instrumentDisplay(deck,1.43,.4-height*(j+.5),2.68,height-.025);
+        control.paint(clip.label,[],'PLAY FIELD RECORDING');
+        control.surface.userData.fieldClip=announce=>playFieldClip(screen,clip,announce);
       });
     });
   }

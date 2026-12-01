@@ -123,8 +123,8 @@ export const vrWorlds = Object.freeze({
      description:'Welcome to the Faith Stories moon. Walk around the five story stations. Select an illustration to read the original story, or its title to hear an introduction. Select my orb for voice or text.'}
   ]}),
   wild: world({id:'wild', name:'Wild Encounters', path:'/wild-encounters.html', engine:'spatial', color:0xd8b776, aliases:['wild encounters','wildlife','jimmitty','jimmity','ocotillo','ant trail'], regions:[
-    {id:'wash', name:'The Ocotillo Harvest', color:0x8e9b9e, spawn:[0,0,8], bounds:[-16,16,-14,16], description:'Welcome to the Wild Encounters field log in Cactus Forest. Ocotillo and a leaf-carrying ant trail bring the original observation into a desert wash. The ants are an illustration: their species and any underground fungus garden remain unconfirmed.'},
-    {id:'jimmitty', name:"Jimmitty's Garden", color:0x8e9b9e, spawn:[0,0,5], bounds:[-16,16,-14,16], description:'Meet Jimmitty the Cricket. His original photographic cutout now hops through the garden in space. The real cricket recovered, moved again outdoors and was released; the original field log keeps his story.'}
+    {id:'wash', name:'The Ocotillo Harvest', color:0x8e9b9e, spawn:[0,0,0], bounds:[-16,16,-14,16], description:'Welcome to the Wild Encounters field log in Cactus Forest. Ocotillo and a leaf-carrying ant trail bring the original observation into a desert wash. The ants are an illustration: their species and any underground fungus garden remain unconfirmed.'},
+    {id:'jimmitty', name:"Jimmitty's Garden", color:0x8e9b9e, spawn:[0,0,0], bounds:[-16,16,-14,16], description:'Meet Jimmitty the Cricket. His original photographic cutout now hops through the garden in space. The real cricket recovered, moved again outdoors and was released; the original field log keeps his story.'}
   ]})
 });
 
