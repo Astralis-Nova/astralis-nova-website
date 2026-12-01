@@ -447,6 +447,54 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
     }
     return {surface,paint,paginate};
   }
+  const scanners=[];
+  function rattlerScanner(parent,station,screen,clip){
+    const pad=mesh(station,new T.CylinderGeometry(.44,.5,.16,32),material(0x274953),0,.97,2);
+    mesh(station,new T.TorusGeometry(.39,.025,8,40),new T.MeshBasicMaterial({color:0x72ffe8}),0,1.06,2).rotation.x=Math.PI/2;
+    const model=new T.Group();station.add(model);model.position.set(0,1.13,2);model.visible=false;
+    const glow=new T.MeshBasicMaterial({color:0x65f5d9,transparent:true,opacity:.82});
+    const points=[];
+    for(let i=0;i<=60;i++){
+      const t=i/60,a=t*Math.PI*4.4,r=.33-.14*t;
+      points.push(new T.Vector3(r*Math.cos(a),.07+.14*t,r*Math.sin(a)));
+    }
+    points.push(new T.Vector3(.08,.35,.24),new T.Vector3(.11,.43,.33));
+    const body=mesh(model,new T.TubeGeometry(new T.CatmullRomCurve3(points),70,.052,8,false),glow);
+    const head=mesh(model,new T.SphereGeometry(.10,10,8),glow,.11,.43,.37);head.scale.set(1.05,.54,1.25);
+    for(let i=0;i<4;i++)mesh(model,new T.SphereGeometry(.042-i*.004,8,6),glow,.33,.075+i*.026,-.034-i*.024);
+    function launch(announce){playFieldClip(screen,clip,announce);}
+    pad.userData.fieldClip=announce=>{
+      if(model.visible)launch(announce);
+      else{model.visible=true;announce('Rattlesnake scan. Select the snake to play the original footage.');}
+    };
+    body.userData.fieldClip=head.userData.fieldClip=pad.userData.fieldClip;
+    exhibits.push(pad,body,head);
+    scanners.push({parent,pad,model,launch,tracking:null});
+  }
+  const wristWorld=new T.Vector3(),padWorld=new T.Vector3(),wristRotation=new T.Quaternion(),handEuler=new T.Euler(0,0,0,'YXZ');
+  function scanHands(frame,space,rig,announce){
+    const scanner=scanners.find(s=>s.parent===regions[current]);if(!space||!scanner)return;
+    scanner.pad.getWorldPosition(padWorld);
+    for(const source of frame.session.inputSources){
+      const hand=source.hand;if(!hand)continue;
+      const joint=name=>{const jointSpace=hand.get(name);return jointSpace&&frame.getJointPose(jointSpace,space)?.transform;};
+      const wrist=joint('wrist');if(!wrist)continue;
+      wristWorld.copy(wrist.position);rig.localToWorld(wristWorld);
+      if(Math.hypot(wristWorld.x-padWorld.x,wristWorld.z-padWorld.z)>.56||wristWorld.y<padWorld.y||wristWorld.y>padWorld.y+.82)continue;
+      const tips=['index','middle','ring','pinky'].map(finger=>joint(finger+'-finger-tip'));
+      if(tips.some(t=>!t))continue;
+      const curled=tips.filter(t=>Math.hypot(t.position.x-wrist.position.x,t.position.y-wrist.position.y,t.position.z-wrist.position.z)<.109).length;
+      const yaw=handEuler.setFromQuaternion(wristRotation.copy(wrist.orientation)).y;
+      const previous=scanner.tracking;
+      if(!previous||previous.hand!==hand)scanner.tracking={hand,yaw,angle:scanner.model.rotation.y,armed:false};
+      const track=scanner.tracking;
+      scanner.model.visible=true;scanner.model.rotation.y=track.angle+yaw-track.yaw;
+      if(curled<=1)track.armed=true;
+      if(curled===4&&track.armed){track.armed=false;scanner.launch(announce);}
+      return;
+    }
+    scanner.tracking=null;
+  }
   function wildTrail(parent){
     const images=['/wild-media/sep-24-2026-rattler/before-poster.jpg','/wild-media/jimmitty-original.jpg','/wild-media/sep-24-2026-rattler/after-poster.jpg','/wild-media/gopher-snake-original.jpg'];
     for(let i=0;i<4;i++){
@@ -464,6 +512,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
         for(let post=-3;post<=3;post++)box(station,.12,1.5,.13,wood,post,.75,-1.3);
         for(const height of [.46,1.14])box(station,6.3,.12,.12,wood,0,height,-1.3);
       }
+      if(i===2)rattlerScanner(parent,station,screen,log.clips[0]);
       const alloy=material(0x21333d,{metalness:.65,roughness:.42});
       box(station,1.4,.94,.65,alloy,0,.47,.95);
       const deck=new T.Group();deck.position.set(0,1.14,1);deck.rotation.x=-.65;station.add(deck);
@@ -631,7 +680,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
     else buildReadingHall(child);
   });
   return {
-    group,world,get exhibits(){return exhibits.filter(target=>{let node=target;while(node&&node!==regions[current])node=node.parent;return !!node;});},
+    group,world,scanHands,get exhibits(){return exhibits.filter(target=>{let node=target;while(node&&node!==regions[current])node=node.parent;return !!node;});},
     get regionIndex(){return current;},
     get region(){return regionFor(world,current);},
     setRegion(index=0){stopFieldClip();const next=regionFor(world,index);current=world.regions.indexOf(next);regions.forEach((r,i)=>r.visible=i===current);return next;},
