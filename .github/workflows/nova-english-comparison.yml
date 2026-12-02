@@ -23,8 +23,19 @@ jobs:
           model = os.environ['AUDITION_MODEL']
           from piper import PiperVoice
           from piper.phonemize_espeak import EspeakPhonemizer
+          import json, pathlib
+          if model.startswith('zh_'):
+              path = pathlib.Path(model + '.onnx.json')
+              config = json.loads(path.read_text())
+              config['phoneme_type'] = 'espeak'  # provide the original model's own pinyin tokens below
+              path.write_text(json.dumps(config))
           voice = PiperVoice.load(model + '.onnx')
           phones = EspeakPhonemizer().phonemize('en-us', 'Welcome aboard, Captain. Say Nova, help to hear my commands.')
+          if model.startswith('zh_'):
+              # Hand-align the English script to the closest available Mandarin sounds.
+              phones = [s.split() for s in [
+                  'w ei l k e m Ø e b o r d , k ai p t en .',
+                  's ei n ou f a , h e l p t u h i er m ai k e m an d s .']]
           with wave.open('audio/auditions/' + model + '-english.wav','wb') as out:
               out.setnchannels(1)
               out.setsampwidth(2)
