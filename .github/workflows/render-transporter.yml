@@ -1,0 +1,40 @@
+name: Render Edinburgh transporter dialogue
+on:
+  push:
+    paths:
+      - '.github/workflows/render-transporter.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install piper-tts==1.3.0
+          python -m piper.download_voices en_GB-vctk-medium
+      - name: Render each line with Edinburgh speaker p281
+        run: |
+          python - <<'PY'
+          import json, pathlib, re, wave
+          from piper import PiperVoice, SynthesisConfig
+          folder = pathlib.Path('audio/scotty')
+          module = folder / 'dialogue.js'
+          source = module.read_text()
+          lines = json.loads(re.search(r'export const scottyLines = (\{.*?\});', source, re.S)[1])
+          voice = PiperVoice.load('en_GB-vctk-medium.onnx')
+          config = SynthesisConfig(speaker_id=voice.config.speaker_id_map['p281'])
+          for key, line in lines.items():
+              with wave.open(str(folder / (key + '-p281.wav')), 'wb') as out:
+                  voice.synthesize_wav(line, out, syn_config=config)
+          module.write_text('// Edinburgh speaker p281, CSTR VCTK Corpus 0.92 (CC BY 4.0), via Piper.\nexport const scottyLines = ' + json.dumps(lines, indent=2) + ';\nexport const scottyClips = new Map(Object.entries(scottyLines).map(([key, line]) => [line, "/audio/scotty/" + key + "-p281.wav"]));\n')
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add audio/scotty
+          git diff --cached --quiet || git commit -m 'Use Edinburgh p281 recordings for every Scotty reply'
+          git push
