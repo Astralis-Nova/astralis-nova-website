@@ -37,4 +37,5 @@ jobs:
           git config user.email github-actions@users.noreply.github.com
           git add audio/scotty
           git diff --cached --quiet || git commit -m 'Use Edinburgh p281 recordings for every Scotty reply'
+          git pull --rebase origin main
           git push
