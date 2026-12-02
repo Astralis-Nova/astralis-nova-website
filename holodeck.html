@@ -898,6 +898,12 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
    anniePlayer=annieGreeting;
    try{
      annieGreeting.currentTime=0;
+     // Slow only Nova's LXC speech and its help recording, never Annie or Scotty.
+     if(!audioOnly&&!annieClips.has(message)){
+       annieGreeting.preservesPitch=true;
+       annieGreeting.defaultPlaybackRate=.82;
+       annieGreeting.playbackRate=.82;
+     }
      annieGreeting.onended=()=>{
        if(sequence!==voiceSequence)return;
        guideSpeaking=false;
