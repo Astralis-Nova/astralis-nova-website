@@ -11,8 +11,10 @@ async function loadVoice() {
   if (!response.ok) throw Error('Piper configuration unavailable');
   const config = await response.json();
   const speaker = config.speaker_id_map.LXC;
-  if (!Number.isInteger(speaker)) throw Error('LXC unavailable');
-  const session = await ort.InferenceSession.create(model, {executionProviders:['wasm']});
+  if (speaker !== 12) throw Error('LXC speaker mapping mismatch');
+  const weights = await fetch(model);
+  if (!weights.ok) throw Error('LXC model download failed: '+weights.status);
+  const session = await ort.InferenceSession.create(await weights.arrayBuffer(), {executionProviders:['wasm']});
   return {config, speaker, session};
 }
 
@@ -35,7 +37,7 @@ self.onmessage = async ({data}) => {
     const {config, speaker, session} = await (ready ||= loadVoice());
     const utterances = [];
     const phonemizer = await createPiperPhonemize({
-      locateFile: name => name.endsWith('.wasm') ? phonemizerBase+'.wasm' : phonemizerBase+'.data',
+      locateFile: name => name.endsWith('.wasm') ? phonemizerBase+'.wasm' : name.endsWith('.data') ? phonemizerBase+'.data' : name,
       print: line => utterances.push(JSON.parse(line).phoneme_ids)
     });
     phonemizer.callMain(['-l',config.espeak.voice,'--input',JSON.stringify([{text:data.text}]),'--espeak_data','/espeak-ng-data']);
@@ -54,10 +56,10 @@ self.onmessage = async ({data}) => {
     const samples = new Float32Array(parts.reduce((total,part)=>total+part.length,0));
     let offset=0;
     for (const part of parts) { samples.set(part,offset); offset+=part.length; }
-    self.postMessage({id:data.id,audio:wav(samples,config.audio.sample_rate)});
+    self.postMessage({id:data.id,speaker:'LXC',audio:wav(samples,config.audio.sample_rate)});
   } catch (error) {
     ready = null;
     console.warn('Nova LXC synthesis failed',error);
-    self.postMessage({id:data.id});
+    self.postMessage({id:data.id,error:String(error?.message||error)});
   }
 };
