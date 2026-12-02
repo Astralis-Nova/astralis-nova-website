@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.68</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.69</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
@@ -753,7 +753,7 @@ function paint(m,txt,accent='#c2a5ff',kind='pill'){
 }
 const title=tile(1.02,.15,-.23,.46);paint(title,'ASTRALIS NOVA • NEXUS','#dfcaff','text');
 const exitTile=tile(.46,.15,.53,.46,{exitVR:true});paint(exitTile,'EXIT VR','#ff9aaf');
-const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.68','#b6dcfa','text');
+const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.69','#b6dcfa','text');
 const updatePanel=tile(1.45,.13,0,.14);paint(updatePanel,'NEXUS READY','#b6dcfa','text');
 const transcript=tile(1.80,.66,0,-1.45);transcript.material.map.image.width=1024;transcript.material.map.image.height=360;
 function paintTranscript(message){
@@ -811,6 +811,7 @@ function unlockVoiceAudio(){
  try{voiceContext??=new AC();if(voiceContext.state==='suspended')voiceContext.resume().catch(()=>{});}catch{}
 }
 window.addEventListener('click',unlockVoiceAudio,{capture:true});
+const menuGuide="Choose Voice to speak to me, or Text to type a command. Choose Nexus to browse destinations and ship controls. For a ride, Captain, look for Scotty, the blue orb circling the transporter pad. Step onto the pad and say, Scotty, beam me to Wild Encounters. Or try, Scotty, beam me to a random planet.";
 const novaWelcome="Welcome aboard, Captain. My name is Nova. Select the purple orb and choose Voice to give me a command. Try saying, Nova, where am I? Nova, Wild Encounters. Or Nova, return to ship. Say Nova, help for more commands.";
 const annieClips=new Map(Object.entries({
   "Welcome aboard, Captain. My name is Nova. Select the purple orb and choose Voice to give me a command. Try saying, Nova, where am I? Nova, Wild Encounters. Or Nova, return to ship. Say Nova, help for more commands.": "https://resource2.heygen.ai/text_to_speech/be7a73f157e74db7aad63675d5dcc940/330290724a1b470fb63153f34d4c0183/id=073ce261a4584c95b7fd1412ab507bb0.wav",
@@ -917,6 +918,7 @@ function runCommand(raw){if(onTransportPad&&/^scott(?:y|ie)\b/i.test(raw.trim())
  if(/return|beam.*back|back to (the )?(ship|astralis)/.test(q)){guideAction('back');return;}
  if(/^(next|descend)|next region|next level/.test(q)){guideAction('next');return;}
  if(/^(previous|prev)|previous region|previous level/.test(q)){guideAction('prev');return;}
+ if(/^(?:what does scotty do|where is scotty|transporter commands|menu help)$/.test(q)){speakNova(menuGuide);return;}
  if(/\b(help|commands)\b/.test(q)&&activeWorld()?.id==='wild'){speakNova('Walk the field trail. Select a title for the field log, or a play button for footage. Say Nexus, next region for Jimmitty, or Nexus, beam me to the holodeck to return.');return;}
  if(/^(help|commands)$/.test(q)){speakNova("In VR, say Nova, Nexus, Astralis, or Computer before a command. Try Toon Planet, Rainbow Promise, Father's House, Wild Encounters, Emerald Wisdom, First Orbit, Scripture Nexus, Faith Stories, ocean, desert, orbit, burrows, next region, original page, return to ship, or where am I.");return;}
  if(/where am i|about|tell me|what is|describe/.test(q)){speakNova(describeWorld());return;}
@@ -1628,6 +1630,7 @@ function orientPrompt(){
 }
 function openOrbPrompt(){
  showNexus(false);closeScience();musicPanel.visible=false;if(pageGroup.visible)closePage();if(layoutPanel.visible)closeLayoutStation(true);layoutReportPanel.visible=false;orbPrompt.visible=true;orientPrompt();orbPrompt.updateMatrixWorld(true);status.textContent='Nova ready: choose Voice, Text or Nexus.';
+ if(!activeWorld())speakNova(menuGuide);
 }
 function showNexus(open){
  if(open){musicPanel.visible=false;closeScience();closeLayoutStation(true);layoutReportPanel.visible=false;}
