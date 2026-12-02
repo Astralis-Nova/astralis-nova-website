@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.78</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.79</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
 // Keep the original Edinburgh greetings available while the full set renders.
 scottyClips.set(scottyLines.help, '/audio/scotty/line-3.wav');
 scottyClips.set(scottyLines.hello, '/audio/scotty/line-0.wav');
@@ -759,7 +759,7 @@ function paint(m,txt,accent='#c2a5ff',kind='pill'){
 }
 const title=tile(1.02,.15,-.23,.46);paint(title,'ASTRALIS NOVA • NEXUS','#dfcaff','text');
 const exitTile=tile(.46,.15,.53,.46,{exitVR:true});paint(exitTile,'EXIT VR','#ff9aaf');
-const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.78','#b6dcfa','text');
+const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.79','#b6dcfa','text');
 const updatePanel=tile(1.45,.13,0,.14);paint(updatePanel,'NEXUS READY','#b6dcfa','text');
 const transcript=tile(1.80,.66,0,-1.45);transcript.material.map.image.width=1024;transcript.material.map.image.height=360;
 function paintTranscript(message){
@@ -817,6 +817,7 @@ function unlockVoiceAudio(){
  try{voiceContext??=new AC();if(voiceContext.state==='suspended')voiceContext.resume().catch(()=>{});}catch{}
 }
 window.addEventListener('click',unlockVoiceAudio,{capture:true});
+window.addEventListener('click',()=>piperLine(novaHelpText),{once:true});
 const menuGuide="Say Nova, help to hear my commands, or choose Text and type help to read them. Choose Voice to speak to me, or Text to type a command. Choose Nexus to browse destinations and ship controls. For a ride, Captain, look for Scotty, the blue orb circling the transporter pad. Step onto the pad and say, Scotty, beam me to Wild Encounters. Or try, Scotty, beam me to a random planet.";
 const novaWelcome="Welcome aboard, Captain. My name is Nova. Select the purple orb and choose Voice to give me a command. Try saying, Nova, where am I? Nova, Wild Encounters. Or Nova, return to ship. Say Nova, help for more commands.";
 let scottyPlayback=false, scottyVisits=0, nextScottyJoke=0;
@@ -827,28 +828,49 @@ const annieClips=new Map(Object.entries({
   "I'm listening, Captain.": "https://resource2.heygen.ai/text_to_speech/be7a73f157e74db7aad63675d5dcc940/330290724a1b470fb63153f34d4c0183/id=eb1490ee0bf94c809ffc47dd263c5054.wav"
 }));
 let anniePlayer=null;
-let novaPiperWorker=null,novaPiperPending=null,novaPiperUrl=null,novaPiperError='';
-function finishPiper(blob=null){
- if(!novaPiperPending)return;
- clearTimeout(novaPiperPending.timer);
- novaPiperPending.resolve(blob);
- novaPiperPending=null;
+let novaPiperWorker=null,novaPiperUrl=null,novaPiperError='';
+const novaPiperPending=new Map(),novaPiperCache=new Map();
+let novaPiperId=0;
+function getPiperWorker(){
+ if(novaPiperWorker)return novaPiperWorker;
+ const worker=new Worker('/audio/nova/piper-worker.js?v=lxc-4');
+ novaPiperWorker=worker;
+ worker.onmessage=({data})=>{
+   const pending=novaPiperPending.get(data.id);
+   if(!pending)return;
+   novaPiperPending.delete(data.id);clearTimeout(pending.timer);
+   novaPiperError=data.error||'';
+   if(data.speaker==='LXC'&&data.audio){
+     if(novaPiperCache.size>=16)novaPiperCache.delete(novaPiperCache.keys().next().value);
+     novaPiperCache.set(pending.message,data.audio);
+     pending.resolve(data.audio);
+   }else pending.resolve(null);
+ };
+ worker.onerror=event=>{
+   novaPiperError=event.message||'Voice worker failed to load';
+   worker.terminate();novaPiperWorker=null;
+   for(const pending of novaPiperPending.values()){clearTimeout(pending.timer);pending.resolve(null);}
+   novaPiperPending.clear();
+ };
+ return worker;
 }
-function piperLine(text,id){
- return new Promise(resolve=>{
-   novaPiperError='';
-   const timer=setTimeout(()=>{novaPiperError='Voice loading timed out';novaPiperWorker?.terminate();novaPiperWorker=null;finishPiper();},120000);
-   novaPiperPending={id,resolve,timer};
-   try{
-     novaPiperWorker??=new Worker('/audio/nova/piper-worker.js?v=lxc-3',{type:'module'});
-     novaPiperWorker.onmessage=({data})=>{if(data.id===novaPiperPending?.id){novaPiperError=data.error||(!data.audio||data.speaker!=='LXC'?'LXC audio not confirmed':'');finishPiper(data.speaker==='LXC'?data.audio:null);}};
-     novaPiperWorker.onerror=(event)=>{novaPiperError=event.message||'Voice worker failed to load';novaPiperWorker?.terminate();novaPiperWorker=null;finishPiper();};
-     novaPiperWorker.postMessage({text,id});
-   }catch{finishPiper();}
- });
+function piperLine(message){
+ if(novaPiperCache.has(message))return Promise.resolve(novaPiperCache.get(message));
+ for(const p of novaPiperPending.values())if(p.message===message)return p.promise;
+ const id=++novaPiperId;
+ let resolve;
+ const promise=new Promise(r=>{resolve=r;});
+ const timer=setTimeout(()=>{
+   novaPiperError='LXC load timed out';
+   novaPiperWorker?.terminate();novaPiperWorker=null;
+   for(const p of novaPiperPending.values()){clearTimeout(p.timer);p.resolve(null);}
+   novaPiperPending.clear();
+ },120000);
+ novaPiperPending.set(id,{message,promise,resolve,timer});
+ try{getPiperWorker().postMessage({text:message,id});}catch(e){clearTimeout(timer);novaPiperPending.delete(id);novaPiperError=String(e);resolve(null);}
+ return promise;
 }
 function cancelNovaAudio(){
- if(novaPiperPending){novaPiperWorker?.terminate();novaPiperWorker=null;finishPiper();}
  if(novaPiperUrl){URL.revokeObjectURL(novaPiperUrl);novaPiperUrl=null;}
  scottyPlayback=false;
  anniePlayer?.pause();
@@ -867,7 +889,7 @@ function nexusEnglishVoice(voices){
 }
 window.speechSynthesis?.getVoices();
 const novaHelpText="In VR, say Nova, Nexus, Astralis, or Computer before a command. Try Toon Planet, Rainbow Promise, Father's House, Wild Encounters, Emerald Wisdom, First Orbit, Scripture Nexus, Faith Stories, ocean, desert, orbit, burrows, next region, original page, return to ship, or where am I.";
-let cachedHelpAudio=null;
+
 async function speakNova(message,explicitPlayback=false,audioOnly=false){
  lastNovaMessage=message;
  if(!audioOnly){status.textContent=message;paintTranscript(message);if(nexus.visible)setNexusStatus('NOVA GUIDE');}
@@ -880,19 +902,18 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
  const useLXC=!audioOnly&&!annieClips.has(message);
  if(useLXC){
    if(nexus.visible)setNexusStatus('LXC VOICE LOADING');
-   status.textContent='Nova LXC: preparing Chinese-accented English…';
-   const blob=message===novaHelpText&&cachedHelpAudio?cachedHelpAudio:await piperLine(message,sequence);
+   const rendering=piperLine(message);
+   const blob=await Promise.race([rendering,new Promise(resolve=>setTimeout(()=>resolve(null),1800))]);
    if(sequence!==voiceSequence)return;
-   if(!blob){
-     guideSpeaking=false;
-     status.textContent='Nova LXC unavailable: '+(novaPiperError||'No audio returned');
-     if(nexus.visible)setNexusStatus('LXC VOICE ERROR');
-     return;
+   if(blob){
+     novaPiperUrl=URL.createObjectURL(blob);recordingUrl=novaPiperUrl;
+     if(nexus.visible)setNexusStatus('NOVA • LXC');
+   }else{
+     // Keep commands audible while LXC finishes loading; clearly label temporary backup.
+     status.textContent='LXC loading or unavailable • temporary voice: '+message;
+     if(nexus.visible)setNexusStatus('LXC LOADING • BACKUP');
+     if(message===novaHelpText)recordingUrl='/audio/auditions/nova-help-en.wav';
    }
-   if(message===novaHelpText)cachedHelpAudio=blob;
-   novaPiperUrl=URL.createObjectURL(blob);recordingUrl=novaPiperUrl;
-   status.textContent=message;
-   if(nexus.visible)setNexusStatus('NOVA • LXC');
  }
  if(recordingUrl){
    if(sequence!==voiceSequence)return;
@@ -900,6 +921,7 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
    anniePlayer=annieGreeting;
    try{
      annieGreeting.currentTime=0;
+     if(useLXC&&!novaPiperUrl){annieGreeting.preservesPitch=true;annieGreeting.playbackRate=.78;}
      annieGreeting.onended=()=>{
        if(sequence!==voiceSequence)return;
        guideSpeaking=false;
@@ -912,12 +934,7 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
      return;
    }catch{if(sequence!==voiceSequence)return;}
  }
- if(useLXC){
-   guideSpeaking=false;
-   status.textContent='Nova LXC audio playback failed. Select the orb and try again.';
-   if(nexus.visible)setNexusStatus('LXC PLAYBACK ERROR');
-   return;
- }
+ if(useLXC&&nexus.visible)setNexusStatus('LXC • TEMPORARY BACKUP');
  if(audioOnly){
    // Keep transporter dialogue in Scotty's recorded voice even if media playback fails.
    guideSpeaking=false;
@@ -942,7 +959,7 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
  try{
    const u=new SpeechSynthesisUtterance(message);u.lang='en-US';
    if(preferredVoice){u.voice=preferredVoice;if(/^en/i.test(preferredVoice.lang))u.lang=preferredVoice.lang;}
-   u.rate=.94;
+   u.rate=useLXC?.78:.94;
    if(!audioOnly)u.pitch=1.0;
    u.onstart=()=>{if(sequence===voiceSequence)guideSpeaking=true;};
    u.onend=u.onerror=()=>{if(sequence===voiceSequence)guideSpeaking=false;};
@@ -1756,7 +1773,7 @@ async function syncScene(manual=true){
  const next=data.objects.filter(o=>!(o.type==='sphere'&&o.color.toLowerCase()==='#89dfff')).map(o=>{const m=new T.Mesh(o.type==='sphere'?new T.SphereGeometry(o.size,24,16):new T.BoxGeometry(o.size,o.size,o.size),new T.MeshStandardMaterial({color:o.color,emissive:o.color,emissiveIntensity:.25}));m.position.fromArray(o.position);return m;});
  for(const child of [...liveGroup.children]){liveGroup.remove(child);child.geometry.dispose();child.material.dispose();}
  if(next.length)liveGroup.add(...next);novaHome.fromArray(data.nova.position);nova.scale.setScalar(data.nova.scale);sky.material.color.set(data.starColor);if(nativeWorld||onToon)bridgeBackground.set(data.background);else scene.background.set(data.background);
- liveRevision=data.revision;setText(note,'V036.1.78 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
+ liveRevision=data.revision;setText(note,'V036.1.79 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
  }catch(e){if(manual||!liveRevision)setText(updatePanel,'UPDATE FAILED - RETRY');console.warn('Scene update',e);}finally{syncing=false;}
 }
 
