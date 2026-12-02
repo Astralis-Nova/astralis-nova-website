@@ -3,7 +3,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
-import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.63';
+import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.64';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.65';
 import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.65';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
@@ -753,7 +753,7 @@ function paint(m,txt,accent='#c2a5ff',kind='pill'){
 }
 const title=tile(1.02,.15,-.23,.46);paint(title,'ASTRALIS NOVA • NEXUS','#dfcaff','text');
 const exitTile=tile(.46,.15,.53,.46,{exitVR:true});paint(exitTile,'EXIT VR','#ff9aaf');
-const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.63','#b6dcfa','text');
+const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.64','#b6dcfa','text');
 const updatePanel=tile(1.45,.13,0,.14);paint(updatePanel,'NEXUS READY','#b6dcfa','text');
 const transcript=tile(1.80,.66,0,-1.45);transcript.material.map.image.width=1024;transcript.material.map.image.height=360;
 function paintTranscript(message){
@@ -846,8 +846,12 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
  try{
    const u=new SpeechSynthesisUtterance(message);u.lang='en-US';
    if(preferredVoice){u.voice=preferredVoice;if(/^en/i.test(preferredVoice.lang))u.lang=preferredVoice.lang;}
-   u.rate=audioOnly ? .94 : 1.04;
-   if(!audioOnly)u.pitch=1.06;
+   if(!audioOnly&&!preferredVoice){
+     const fallback=(window.speechSynthesis.getVoices()||[]).find(v=>/^en(?:[-_]|$)/i.test(v.lang)&&/\b(?:Aria|Jenny|Samantha|Ava|Emma|Serena|Libby|Michelle|Zira)\b/i.test(v.name));
+     if(fallback){u.voice=fallback;u.lang=fallback.lang;}
+   }
+   u.rate=.94;
+   if(!audioOnly)u.pitch=1.0;
    u.onstart=()=>{if(sequence===voiceSequence)guideSpeaking=true;};
    u.onend=u.onerror=()=>{if(sequence===voiceSequence)guideSpeaking=false;};
    speechSynthesis.speak(u);
@@ -950,7 +954,7 @@ function handleWakeSpeech(spoken){
  const prefix=/^(?:nexus|nova|astralis|computer)\b[\s,:.!?-]*/i.exec(words);
  if(!prefix && performance.now()>=wakeDeadline && !(onTransportPad&&(/^(?:transport|beam|take) me to\b/i.test(words)||Object.values(vrWorlds).some(w=>w.aliases.includes(words.replace(/[.!?]$/,''))))))return;
  const command=(prefix?words.slice(prefix[0].length):words).trim();
- if(!command){wakeDeadline=performance.now()+8000;setNexusStatus('LISTENING');speakNova('Listening.');return;}
+ if(!command){wakeDeadline=performance.now()+8000;setNexusStatus('LISTENING');speakNova("I'm listening, Captain.");return;}
  wakeDeadline=0;
  if(/^(?:stop listening|disable wake words|turn off wake words)[.!?]?$/.test(command)){stopVoice();speakNova('Wake words off.');return;}
  runCommand(command);
@@ -980,7 +984,7 @@ function startLocalVoice(wakeMode=false){
 }
 function startVoice(){
  unlockVoiceAudio();
- if(recognition?.wakeMode){wakeDeadline=performance.now()+8000;speakNova('Listening.');return;}
+ if(recognition?.wakeMode){wakeDeadline=performance.now()+8000;speakNova("I'm listening, Captain.");return;}
  if(recognition){stopVoice();setNexusStatus('VOICE STOPPED');return;}
  window.speechSynthesis?.cancel();guideSpeaking=false;
  if(!SpeechAPI||/Quest|OculusBrowser/i.test(navigator.userAgent||'')){startLocalVoice();return;}
@@ -1593,8 +1597,6 @@ promptTile(.44,.22,0,0,'text','Text');
 promptTile(.44,.22,.49,0,'menu','Nexus');
 promptTile(.45,.17,-.28,-.23,'close','Close');
 promptTile(.58,.17,.28,-.23,'exit','Exit VR');
-const layoutModeButton=promptTile(.92,.17,0,-.44,'layout','Layout Editor');
-promptTile(.92,.17,0,-.65,'layoutReport','All Coordinates');
 function orientPrompt(){
  const eye=currentView().getWorldPosition(new T.Vector3());
  orb.getWorldPosition(orbPrompt.position);
@@ -1604,7 +1606,7 @@ function orientPrompt(){
  orbPrompt.lookAt(eye);
 }
 function openOrbPrompt(){
- showNexus(false);closeScience();musicPanel.visible=false;if(pageGroup.visible)closePage();if(layoutPanel.visible)closeLayoutStation(true);layoutReportPanel.visible=false;paint(layoutModeButton,layoutEnabled?'Finish Editing':'Layout Editor');orbPrompt.visible=true;orientPrompt();orbPrompt.updateMatrixWorld(true);status.textContent='Nova ready: choose Voice, Text or Nexus.';
+ showNexus(false);closeScience();musicPanel.visible=false;if(pageGroup.visible)closePage();if(layoutPanel.visible)closeLayoutStation(true);layoutReportPanel.visible=false;orbPrompt.visible=true;orientPrompt();orbPrompt.updateMatrixWorld(true);status.textContent='Nova ready: choose Voice, Text or Nexus.';
 }
 function showNexus(open){
  if(open){musicPanel.visible=false;closeScience();closeLayoutStation(true);layoutReportPanel.visible=false;}
@@ -1648,7 +1650,7 @@ async function syncScene(manual=true){
  const next=data.objects.filter(o=>!(o.type==='sphere'&&o.color.toLowerCase()==='#89dfff')).map(o=>{const m=new T.Mesh(o.type==='sphere'?new T.SphereGeometry(o.size,24,16):new T.BoxGeometry(o.size,o.size,o.size),new T.MeshStandardMaterial({color:o.color,emissive:o.color,emissiveIntensity:.25}));m.position.fromArray(o.position);return m;});
  for(const child of [...liveGroup.children]){liveGroup.remove(child);child.geometry.dispose();child.material.dispose();}
  if(next.length)liveGroup.add(...next);novaHome.fromArray(data.nova.position);nova.scale.setScalar(data.nova.scale);sky.material.color.set(data.starColor);if(nativeWorld||onToon)bridgeBackground.set(data.background);else scene.background.set(data.background);
- liveRevision=data.revision;setText(note,'V036.1.63 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
+ liveRevision=data.revision;setText(note,'V036.1.64 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
  }catch(e){if(manual||!liveRevision)setText(updatePanel,'UPDATE FAILED - RETRY');console.warn('Scene update',e);}finally{syncing=false;}
 }
 
