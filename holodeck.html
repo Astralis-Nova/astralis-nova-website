@@ -3,7 +3,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
-import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.62';
+import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.63';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.65';
 import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.65';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
@@ -753,7 +753,7 @@ function paint(m,txt,accent='#c2a5ff',kind='pill'){
 }
 const title=tile(1.02,.15,-.23,.46);paint(title,'ASTRALIS NOVA • NEXUS','#dfcaff','text');
 const exitTile=tile(.46,.15,.53,.46,{exitVR:true});paint(exitTile,'EXIT VR','#ff9aaf');
-const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.62','#b6dcfa','text');
+const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.63','#b6dcfa','text');
 const updatePanel=tile(1.45,.13,0,.14);paint(updatePanel,'NEXUS READY','#b6dcfa','text');
 const transcript=tile(1.80,.66,0,-1.45);transcript.material.map.image.width=1024;transcript.material.map.image.height=360;
 function paintTranscript(message){
@@ -1579,7 +1579,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
    else{switchNativeWorld(null);placeWithHeight([2.8,0,17]);}
  }
 
- function activeTargets(){const modal=layoutReportPanel.visible?layoutReportTargets:layoutPanel.visible?layoutTargets.filter(m=>m.visible):sciencePanel.visible?scienceTargets.filter(m=>m.visible&&(m!==scienceRadar||currentRole==='Stellar Cartography')):musicPanel.visible?musicTargets.filter(m=>m.visible):pageGroup.visible?pageControls:orbPrompt.visible?promptButtons:nexus.visible?nexusTargets.filter(m=>m.visible):null;if(orbPrompt.visible&&modal===promptButtons)return promptButtons;if(modal)return nova.visible?[...modal,novaHit]:modal;const padControls=transporter.visible?[scottyCore]:[];return (onToon||nativeWorld)?[...padControls,novaHit,...(nativeWorld?.exhibits||[])]:[...padControls,...targets,...benchLayouts.map(st=>st.hit),...finderHitTargets];}
+ function activeTargets(){const modal=layoutReportPanel.visible?layoutReportTargets:layoutPanel.visible?layoutTargets.filter(m=>m.visible):sciencePanel.visible?scienceTargets.filter(m=>m.visible&&(m!==scienceRadar||currentRole==='Stellar Cartography')):musicPanel.visible?musicTargets.filter(m=>m.visible):pageGroup.visible?pageControls:orbPrompt.visible?promptButtons:nexus.visible?nexusTargets.filter(m=>m.visible):null;if((orbPrompt.visible&&modal===promptButtons)||(nexus.visible&&modal&&!layoutReportPanel.visible&&!layoutPanel.visible&&!sciencePanel.visible&&!musicPanel.visible&&!pageGroup.visible&&!orbPrompt.visible))return modal;if(modal)return nova.visible?[...modal,novaHit]:modal;const padControls=transporter.visible?[scottyCore]:[];return (onToon||nativeWorld)?[...padControls,novaHit,...(nativeWorld?.exhibits||[])]:[...padControls,...targets,...benchLayouts.map(st=>st.hit),...finderHitTargets];}
 const orbPrompt=new T.Group();scene.add(orbPrompt);orbPrompt.visible=false;
 const promptButtons=[];
 function promptTile(w,h,x,y,action,caption){
@@ -1616,6 +1616,8 @@ function showNexus(open){
  const forward=new T.Vector3(0,0,-1).applyQuaternion(view.getWorldQuaternion(new T.Quaternion())).normalize();
  if(forward.lengthSq()<.01)forward.set(0,0,-1);
  nexus.position.copy(eye).addScaledVector(forward,2.8);
+ nexus.position.y+=.55;
+ nexus.scale.setScalar(.85);
  // Face the viewer without copying headset roll. World vertical remains upright.
  const up=new T.Vector3(0,1,0);
  const normal=eye.clone().sub(nexus.position).normalize();
@@ -1623,6 +1625,8 @@ function showNexus(open){
  const right=new T.Vector3().crossVectors(up,normal).normalize();
  const vertical=new T.Vector3().crossVectors(normal,right).normalize();
  nexus.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(right,vertical,normal));
+ // Keep the shared Nexus, Voice and Text controls visible over the orb.
+ for(const child of nexus.children){if(child.isMesh&&child.material){child.material.depthTest=false;child.renderOrder=25;}}
  paintTranscript(lastNovaMessage);refreshNexus();setNexusStatus(activeWorld()?.name.toUpperCase()||'NEXUS READY');nexus.updateMatrixWorld(true);
 }
 refreshNexus();
@@ -1644,7 +1648,7 @@ async function syncScene(manual=true){
  const next=data.objects.filter(o=>!(o.type==='sphere'&&o.color.toLowerCase()==='#89dfff')).map(o=>{const m=new T.Mesh(o.type==='sphere'?new T.SphereGeometry(o.size,24,16):new T.BoxGeometry(o.size,o.size,o.size),new T.MeshStandardMaterial({color:o.color,emissive:o.color,emissiveIntensity:.25}));m.position.fromArray(o.position);return m;});
  for(const child of [...liveGroup.children]){liveGroup.remove(child);child.geometry.dispose();child.material.dispose();}
  if(next.length)liveGroup.add(...next);novaHome.fromArray(data.nova.position);nova.scale.setScalar(data.nova.scale);sky.material.color.set(data.starColor);if(nativeWorld||onToon)bridgeBackground.set(data.background);else scene.background.set(data.background);
- liveRevision=data.revision;setText(note,'V036.1.62 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
+ liveRevision=data.revision;setText(note,'V036.1.63 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
  }catch(e){if(manual||!liveRevision)setText(updatePanel,'UPDATE FAILED - RETRY');console.warn('Scene update',e);}finally{syncing=false;}
 }
 
