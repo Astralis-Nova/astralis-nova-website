@@ -14,7 +14,7 @@ jobs:
           python-version: '3.11'
       - run: |
           pip install piper-tts==1.3.0
-          for model in zh_CN-xiao_ya-medium hi_IN-priyamvada-medium; do
+          for model in ml_IN-meera-medium; do
           export AUDITION_MODEL="$model"
           python -m piper.download_voices "$model"
           mkdir -p audio/auditions
@@ -49,6 +49,6 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add audio/auditions/*-english.wav
-          git commit -m 'Add matched English auditions for Xiao Ya and Priyamvada'
+          git commit -m 'Add English audition with Meera'
           git pull --rebase origin main
           git push
