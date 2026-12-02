@@ -3,7 +3,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
-import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.61';
+import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.62';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.65';
 import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.65';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
@@ -753,7 +753,7 @@ function paint(m,txt,accent='#c2a5ff',kind='pill'){
 }
 const title=tile(1.02,.15,-.23,.46);paint(title,'ASTRALIS NOVA • NEXUS','#dfcaff','text');
 const exitTile=tile(.46,.15,.53,.46,{exitVR:true});paint(exitTile,'EXIT VR','#ff9aaf');
-const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.61','#b6dcfa','text');
+const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.62','#b6dcfa','text');
 const updatePanel=tile(1.45,.13,0,.14);paint(updatePanel,'NEXUS READY','#b6dcfa','text');
 const transcript=tile(1.80,.66,0,-1.45);transcript.material.map.image.width=1024;transcript.material.map.image.height=360;
 function paintTranscript(message){
@@ -1579,7 +1579,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
    else{switchNativeWorld(null);placeWithHeight([2.8,0,17]);}
  }
 
- function activeTargets(){const modal=layoutReportPanel.visible?layoutReportTargets:layoutPanel.visible?layoutTargets.filter(m=>m.visible):sciencePanel.visible?scienceTargets.filter(m=>m.visible&&(m!==scienceRadar||currentRole==='Stellar Cartography')):musicPanel.visible?musicTargets.filter(m=>m.visible):pageGroup.visible?pageControls:orbPrompt.visible?promptButtons:nexus.visible?nexusTargets.filter(m=>m.visible):null;if(modal)return nova.visible?[...modal,novaHit]:modal;const padControls=transporter.visible?[scottyCore]:[];return (onToon||nativeWorld)?[...padControls,novaHit,...(nativeWorld?.exhibits||[])]:[...padControls,...targets,...benchLayouts.map(st=>st.hit),...finderHitTargets];}
+ function activeTargets(){const modal=layoutReportPanel.visible?layoutReportTargets:layoutPanel.visible?layoutTargets.filter(m=>m.visible):sciencePanel.visible?scienceTargets.filter(m=>m.visible&&(m!==scienceRadar||currentRole==='Stellar Cartography')):musicPanel.visible?musicTargets.filter(m=>m.visible):pageGroup.visible?pageControls:orbPrompt.visible?promptButtons:nexus.visible?nexusTargets.filter(m=>m.visible):null;if(orbPrompt.visible&&modal===promptButtons)return promptButtons;if(modal)return nova.visible?[...modal,novaHit]:modal;const padControls=transporter.visible?[scottyCore]:[];return (onToon||nativeWorld)?[...padControls,novaHit,...(nativeWorld?.exhibits||[])]:[...padControls,...targets,...benchLayouts.map(st=>st.hit),...finderHitTargets];}
 const orbPrompt=new T.Group();scene.add(orbPrompt);orbPrompt.visible=false;
 const promptButtons=[];
 function promptTile(w,h,x,y,action,caption){
@@ -1598,9 +1598,9 @@ promptTile(.92,.17,0,-.65,'layoutReport','All Coordinates');
 function orientPrompt(){
  const eye=currentView().getWorldPosition(new T.Vector3());
  orb.getWorldPosition(orbPrompt.position);
- const scale=T.MathUtils.clamp(eye.distanceTo(orbPrompt.position)/2.3,.62,1.8);
+ const scale=.90*T.MathUtils.clamp(eye.distanceTo(orbPrompt.position)/2.3,.62,1.8);
  orbPrompt.scale.setScalar(scale);
- orbPrompt.position.y+=.55*nova.getWorldScale(new T.Vector3()).y+.34*scale;
+ orbPrompt.position.y+=.80*nova.getWorldScale(new T.Vector3()).y+.78*scale;
  orbPrompt.lookAt(eye);
 }
 function openOrbPrompt(){
@@ -1644,7 +1644,7 @@ async function syncScene(manual=true){
  const next=data.objects.filter(o=>!(o.type==='sphere'&&o.color.toLowerCase()==='#89dfff')).map(o=>{const m=new T.Mesh(o.type==='sphere'?new T.SphereGeometry(o.size,24,16):new T.BoxGeometry(o.size,o.size,o.size),new T.MeshStandardMaterial({color:o.color,emissive:o.color,emissiveIntensity:.25}));m.position.fromArray(o.position);return m;});
  for(const child of [...liveGroup.children]){liveGroup.remove(child);child.geometry.dispose();child.material.dispose();}
  if(next.length)liveGroup.add(...next);novaHome.fromArray(data.nova.position);nova.scale.setScalar(data.nova.scale);sky.material.color.set(data.starColor);if(nativeWorld||onToon)bridgeBackground.set(data.background);else scene.background.set(data.background);
- liveRevision=data.revision;setText(note,'V036.1.61 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
+ liveRevision=data.revision;setText(note,'V036.1.62 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
  }catch(e){if(manual||!liveRevision)setText(updatePanel,'UPDATE FAILED - RETRY');console.warn('Scene update',e);}finally{syncing=false;}
 }
 
