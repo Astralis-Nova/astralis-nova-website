@@ -3,7 +3,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
-import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.64';
+import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.66';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.65';
 import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.65';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
@@ -753,7 +753,7 @@ function paint(m,txt,accent='#c2a5ff',kind='pill'){
 }
 const title=tile(1.02,.15,-.23,.46);paint(title,'ASTRALIS NOVA • NEXUS','#dfcaff','text');
 const exitTile=tile(.46,.15,.53,.46,{exitVR:true});paint(exitTile,'EXIT VR','#ff9aaf');
-const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.64','#b6dcfa','text');
+const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.66','#b6dcfa','text');
 const updatePanel=tile(1.45,.13,0,.14);paint(updatePanel,'NEXUS READY','#b6dcfa','text');
 const transcript=tile(1.80,.66,0,-1.45);transcript.material.map.image.width=1024;transcript.material.map.image.height=360;
 function paintTranscript(message){
@@ -819,7 +819,10 @@ function cancelNovaAudio(){
 function nexusEnglishVoice(voices){
  const english=voices.filter(v=>/^en(?:[-_]|$)/i.test(v.lang));
  return english.find(v=>/^en[-_]VN(?:[-_]|$)/i.test(v.lang)||/vietnam/i.test(v.name))
-   ||voices.find(v=>/^vi(?:[-_]|$)/i.test(v.lang)&&/multilingual/i.test(v.name));
+   ||voices.find(v=>/^vi(?:[-_]|$)/i.test(v.lang)&&/multilingual/i.test(v.name))
+   ||english.find(v=>/\b(?:Aria|Jenny|Samantha|Ava|Emma|Serena|Libby|Michelle|Zira)\b/i.test(v.name)&&/natural|neural|premium|enhanced/i.test(v.name))
+   ||english.find(v=>/\b(?:Aria|Jenny|Samantha|Ava|Emma|Serena|Libby|Michelle|Zira)\b/i.test(v.name))
+   ||english.find(v=>v.default)||english.find(v=>/^en[-_]US$/i.test(v.lang))||english[0];
 }
 window.speechSynthesis?.getVoices();
 async function speakNova(message,explicitPlayback=false,audioOnly=false){
@@ -830,7 +833,7 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
  const sequence=voiceSequence;
  if(explicitPlayback&&voiceContext?.state==='suspended'){try{await voiceContext.resume();}catch{}}
  const preferredVoice=audioOnly?null:nexusEnglishVoice(window.speechSynthesis?.getVoices()||[]);
- const clip=preferredVoice?null:(await voiceClips)[message];
+ const clip=audioOnly||!window.SpeechSynthesisUtterance?(await voiceClips)[message]:null;
  if(sequence!==voiceSequence)return;
  if(clip&&voiceContext?.state==='running'){
    try{
@@ -846,10 +849,6 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
  try{
    const u=new SpeechSynthesisUtterance(message);u.lang='en-US';
    if(preferredVoice){u.voice=preferredVoice;if(/^en/i.test(preferredVoice.lang))u.lang=preferredVoice.lang;}
-   if(!audioOnly&&!preferredVoice){
-     const fallback=(window.speechSynthesis.getVoices()||[]).find(v=>/^en(?:[-_]|$)/i.test(v.lang)&&/\b(?:Aria|Jenny|Samantha|Ava|Emma|Serena|Libby|Michelle|Zira)\b/i.test(v.name));
-     if(fallback){u.voice=fallback;u.lang=fallback.lang;}
-   }
    u.rate=.94;
    if(!audioOnly)u.pitch=1.0;
    u.onstart=()=>{if(sequence===voiceSequence)guideSpeaking=true;};
@@ -978,7 +977,7 @@ function startLocalVoice(wakeMode=false){
   source=ctx.createMediaStreamSource(stream);processor=ctx.createScriptProcessor(4096,1,1);muted=ctx.createGain();muted.gain.value=0;
   processor.onaudioprocess=event=>{if(recognition===session)try{rec.acceptWaveform(event.inputBuffer);}catch{fail('LOCAL VOICE ERROR • TYPE BELOW');}};
   source.connect(processor);processor.connect(muted);muted.connect(ctx.destination);
-  if(wakeMode){setNexusStatus('WAKE WORDS ON');speakNova('Wake words on.');return;}
+  if(wakeMode){setNexusStatus('WAKE WORDS ON');speakNova('Nova online, Captain. Ready for your command.');return;}
   setNexusStatus('LISTENING LOCALLY • SAY COMMAND');timer=setTimeout(()=>fail('NO COMMAND HEARD • RETRY OR TYPE'),20000);
  })().catch(e=>fail(e.name==='NotAllowedError'?'MIC BLOCKED • CHECK QUEST PERMISSIONS':'LOCAL VOICE UNAVAILABLE • TYPE BELOW'));
 }
@@ -1650,7 +1649,7 @@ async function syncScene(manual=true){
  const next=data.objects.filter(o=>!(o.type==='sphere'&&o.color.toLowerCase()==='#89dfff')).map(o=>{const m=new T.Mesh(o.type==='sphere'?new T.SphereGeometry(o.size,24,16):new T.BoxGeometry(o.size,o.size,o.size),new T.MeshStandardMaterial({color:o.color,emissive:o.color,emissiveIntensity:.25}));m.position.fromArray(o.position);return m;});
  for(const child of [...liveGroup.children]){liveGroup.remove(child);child.geometry.dispose();child.material.dispose();}
  if(next.length)liveGroup.add(...next);novaHome.fromArray(data.nova.position);nova.scale.setScalar(data.nova.scale);sky.material.color.set(data.starColor);if(nativeWorld||onToon)bridgeBackground.set(data.background);else scene.background.set(data.background);
- liveRevision=data.revision;setText(note,'V036.1.64 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
+ liveRevision=data.revision;setText(note,'V036.1.66 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
  }catch(e){if(manual||!liveRevision)setText(updatePanel,'UPDATE FAILED - RETRY');console.warn('Scene update',e);}finally{syncing=false;}
 }
 
