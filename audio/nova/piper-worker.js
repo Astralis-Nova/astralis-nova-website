@@ -46,7 +46,7 @@ self.onmessage = async ({data}) => {
       const output = await session.run({
         input:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),
         input_lengths:integers([ids.length]), sid:integers([speaker]),
-        scales:new ort.Tensor('float32',Float32Array.of(noise_scale,length_scale,noise_w),[3])
+        scales:new ort.Tensor('float32',Float32Array.of(noise_scale,(length_scale ?? 1) * 1.40,noise_w),[3])
       });
       parts.push(output.output.data);
     }
