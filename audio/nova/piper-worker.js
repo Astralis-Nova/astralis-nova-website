@@ -1,12 +1,15 @@
-import { createPiperPhonemize } from 'https://cdn.jsdelivr.net/gh/diffusionstudio/vits-web@f9ad810fa202420337a91b2f683bf1ccb223b5ae/src/piper.js';
-import * as ort from 'https://esm.sh/onnxruntime-web@1.18.0';
-
+let ort, createPiperPhonemize;
 const model = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/l2arctic/medium/en_US-l2arctic-medium.onnx';
 const phonemizerBase = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
-ort.env.wasm.numThreads = 1;
-ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
 let ready;
 async function loadVoice() {
+  // A classic worker permits the runtime's WASM bootstrap to use importScripts.
+  importScripts('https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/ort.min.js');
+  ort = self.ort;
+  if (!ort) throw Error('ONNX runtime unavailable');
+  ({createPiperPhonemize} = await import('https://cdn.jsdelivr.net/gh/diffusionstudio/vits-web@f9ad810fa202420337a91b2f683bf1ccb223b5ae/src/piper.js'));
+  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.wasmPaths = 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/';
   const response = await fetch(model + '.json');
   if (!response.ok) throw Error('Piper configuration unavailable');
   const config = await response.json();
@@ -32,9 +35,12 @@ function wav(samples, rate) {
   return new Blob([buffer],{type:'audio/wav'});
 }
 
-self.onmessage = async ({data}) => {
+let queue=Promise.resolve();
+self.onmessage = ({data}) => {queue=queue.then(()=>render(data));};
+async function render(data) {
   try {
     const {config, speaker, session} = await (ready ||= loadVoice());
+    if(data.preload){self.postMessage({id:data.id,speaker:'LXC',ready:true});return;}
     const utterances = [];
     const phonemizer = await createPiperPhonemize({
       locateFile: name => name.endsWith('.wasm') ? phonemizerBase+'.wasm' : name.endsWith('.data') ? phonemizerBase+'.data' : name,
