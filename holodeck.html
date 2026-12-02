@@ -839,7 +839,7 @@ function piperLine(text,id){
    const timer=setTimeout(()=>{novaPiperWorker?.terminate();novaPiperWorker=null;finishPiper();},60000);
    novaPiperPending={id,resolve,timer};
    try{
-     novaPiperWorker??=new Worker('/audio/nova/piper-worker.js',{type:'module'});
+     novaPiperWorker??=new Worker('/audio/nova/piper-worker.js?v=lxc-1',{type:'module'});
      novaPiperWorker.onmessage=({data})=>{if(data.id===novaPiperPending?.id)finishPiper(data.audio);};
      novaPiperWorker.onerror=()=>{novaPiperWorker?.terminate();novaPiperWorker=null;finishPiper();};
      novaPiperWorker.postMessage({text,id});
@@ -875,7 +875,6 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
  const sequence=voiceSequence;
  if(explicitPlayback&&voiceContext?.state==='suspended'){try{await voiceContext.resume();}catch{}}
  let recordingUrl=audioOnly?scottyClips.get(message):annieClips.get(message);
- if(!audioOnly && !recordingUrl && message===novaHelpText)recordingUrl='/audio/auditions/nova-help-en.wav';
  if(!recordingUrl && !audioOnly){
    const blob=await piperLine(message,sequence);
    if(sequence!==voiceSequence)return;
