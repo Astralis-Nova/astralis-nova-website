@@ -34,6 +34,6 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add audio/auditions/nova-help-en.wav
-          git commit -m 'Add prerecorded English help in Nova's Vietnamese Piper voice'
+          git commit -m 'Add prerecorded English help in the Vietnamese Piper voice'
           git pull --rebase origin main
           git push
