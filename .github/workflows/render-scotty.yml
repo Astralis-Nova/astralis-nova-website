@@ -1,0 +1,38 @@
+name: Render Scotty transporter audio
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/render-scotty.yml'
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install piper-tts
+      - name: Generate Edinburgh speaker clips
+        run: |
+          set -eu
+          base=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/vctk/medium
+          curl -fsSL "$base/en_GB-vctk-medium.onnx" -o /tmp/vctk.onnx
+          curl -fsSL "$base/en_GB-vctk-medium.onnx.json" -o /tmp/vctk.onnx.json
+          mkdir -p audio/scotty
+          python - <<'PY'
+          from piper import PiperVoice, SynthesisConfig
+          import json, wave
+          voice = PiperVoice.load('/tmp/vctk.onnx')
+          speaker = json.load(open('/tmp/vctk.onnx.json'))['speaker_id_map']['p281']
+          for index, line in enumerate(["Scotty here. Where to, Captain?","Transporter ready. I can take you to First Orbit, Scripture Nexus, Emerald Wisdom, Toon Planet, Rainbow Promise, Father's House, Faith Stories, or Wild Encounters. Which world would you like?","Scotty here. How's it going, Captain?","Scotty here. I can beam you to eight worlds. Step onto the pad and say, Scotty, beam me to Toon Planet. You can also choose Wild Encounters, First Orbit, Scripture Nexus, Emerald Wisdom, Rainbow Promise, Father's House, or Faith Stories."]):
+              with wave.open(f'audio/scotty/line-{index}.wav','wb') as output:
+                  voice.synthesize_wav(line, output, syn_config=SynthesisConfig(speaker_id=speaker))
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add audio/scotty
+          git diff --cached --quiet || git commit -m "Add Edinburgh transporter recordings generated with Piper VCTK"
+          git push
