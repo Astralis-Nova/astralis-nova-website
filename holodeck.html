@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.79</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Approach a science console and select UNKNOWN SIGNAL. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.80</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
 // Keep the original Edinburgh greetings available while the full set renders.
 scottyClips.set(scottyLines.help, '/audio/scotty/line-3.wav');
 scottyClips.set(scottyLines.hello, '/audio/scotty/line-0.wav');
@@ -55,6 +55,10 @@ shipRing(6.85,7.95,.015,glowGold,2,.006);
 shipRing(5.9,6.9,.017,glowViolet,2,.004);
 shipRing(2.85,3.1,.019,glowGold,1,.009);
 shipRing(2.55,2.75,.02,glowBlue,1,.005);
+// Reuse the bridge floor and luminous rings for the open planetary deck.
+const universalDeck=new T.Group();universalDeck.name='Universal Holodeck';universalDeck.visible=false;scene.add(universalDeck);
+const universalFloor=new T.Group();for(const original of sanctuary.children.slice(0,6))universalFloor.add(original.clone());
+universalFloor.scale.set(.57,1,.57);universalFloor.position.set(0,.14,-1.14);universalDeck.add(universalFloor);
 // Continuous low hull and crown ring, with clear panoramic openings between them.
 for(let i=0;i<24;i++){const a=i*Math.PI/12,x=7*Math.sin(a),z=2-8.05*Math.cos(a);const yaw=Math.atan2(8.05*Math.sin(a),7*Math.cos(a));const w=1.85;if(i!==12){const low=shipBox(x,.4,z,w,.8,.30,navy);low.rotation.y=yaw;const trim=shipBox(x,.84,z,w,.045,.31,glowGold);trim.rotation.y=yaw;}const high=shipBox(x,4.05,z,w,.38,.34,metal);high.rotation.y=yaw;
 if(i%3===0&&i!==12){const rib=shipBox(x,2.43,z,.24,3.0,.34,ivory);rib.rotation.y=yaw;const line=shipBox(x,2.43,z,.06,2.8,.35,glowViolet);line.rotation.y=yaw;}}
@@ -133,6 +137,549 @@ const musicGlow=new T.PointLight(0x79cfff,0,4,2);musicGlow.position.copy(holo.po
 // Side stations, instrument panels and wall consoles kept outside walking lane.
 const scienceStations=[];
 const consoleRoles=['Stellar Cartography','Planetary Science','Deep Space Signals','Engineering','Navigation','Lunar Observation'];
+const worldStationCatalog={
+ "wild": [
+  [
+   "Field Log",
+   [
+    "Wild Encounters",
+    "Read the original Cactus Forest field observations.",
+    "#field-log"
+   ]
+  ],
+  [
+   "Ant Behavior",
+   [
+    "Ocotillo harvest",
+    "Explore the illustrative leaf-carrying ants. Their species remains unconfirmed.",
+    0
+   ],
+   [
+    "Ant jobs",
+    "Read the original observations.",
+    "#ocotillo-ant-jobs"
+   ],
+   [
+    "Ant defense",
+    "Explore the field notes.",
+    "#ocotillo-ant-defense"
+   ]
+  ],
+  [
+   "Desert Botany",
+   [
+    "Ocotillo propagation",
+    "Explore the propagation guide.",
+    "#ocotillo-propagation-guide"
+   ],
+   [
+    "Ocotillo benefits",
+    "Read about the desert plant.",
+    "#ocotillo-benefits"
+   ]
+  ],
+  [
+   "Reptile Encounters",
+   [
+    "Rattlesnake",
+    "View the original recording section.",
+    "#rattlesnakeVideo"
+   ],
+   [
+    "Gopher snake",
+    "View the original observation.",
+    "#gopherVideo"
+   ]
+  ],
+  [
+   "Jimmitty's Garden",
+   [
+    "Visit the garden",
+    "Meet Jimmitty in the original garden scene.",
+    1
+   ],
+   [
+    "Jimmitty field log",
+    "Read his recovery and release story.",
+    "#jimmitty"
+   ]
+  ],
+  [
+   "Wildlife Media",
+   [
+    "Chick hatching",
+    "View the original hatching recording.",
+    "#chickHatchingVideo"
+   ],
+   [
+    "Coyote field log",
+    "Read the original wildlife log.",
+    "#coyoteLossVideo"
+   ]
+  ]
+ ],
+ "toon": [
+  [
+   "Orbital Survey",
+   [
+    "Orbit",
+    "Explore Toon Planet from orbit.",
+    0
+   ]
+  ],
+  [
+   "Cactus Forest",
+   [
+    "Desert surface",
+    "Visit the original moonlit desert.",
+    1
+   ]
+  ],
+  [
+   "Desert Burrows",
+   [
+    "Underground",
+    "Explore the desert burrows.",
+    2
+   ]
+  ],
+  [
+   "Ocean Explorer",
+   [
+    "Hidden Ocean",
+    "Visit the animated underwater village.",
+    3
+   ]
+  ],
+  [
+   "World Archive",
+   [
+    "Toon Planet",
+    "Browse the original world page.",
+    ""
+   ]
+  ],
+  [
+   "Region Navigation",
+   [
+    "Orbit",
+    "Return to orbit.",
+    0
+   ],
+   [
+    "Surface",
+    "Visit Cactus Forest.",
+    1
+   ],
+   [
+    "Burrows",
+    "Go underground.",
+    2
+   ],
+   [
+    "Ocean",
+    "Visit the hidden ocean.",
+    3
+   ]
+  ]
+ ],
+ "rainbow": [
+  [
+   "Flood Survey",
+   [
+    "After the Flood",
+    "View the original flood landscape and ark.",
+    0
+   ]
+  ],
+  [
+   "Covenant Shore",
+   [
+    "Shore",
+    "Explore the shore and rainbow.",
+    1
+   ]
+  ],
+  [
+   "Ark Explorer",
+   [
+    "Ark",
+    "Visit the ark region.",
+    2
+   ]
+  ],
+  [
+   "Rainbow Optics",
+   [
+    "Rainbow",
+    "Sunlight refracts, reflects and disperses in water droplets. View the shore rainbow.",
+    1
+   ]
+  ],
+  [
+   "Promise Archive",
+   [
+    "Rainbow Promise",
+    "Read the original account and artistic interpretation.",
+    ""
+   ]
+  ],
+  [
+   "Region Navigation",
+   [
+    "Flood",
+    "Return to the flood landscape.",
+    0
+   ],
+   [
+    "Shore",
+    "Visit the covenant shore.",
+    1
+   ],
+   [
+    "Ark",
+    "Explore the ark region.",
+    2
+   ]
+  ]
+ ],
+ "scripture": [
+  [
+   "Scripture Library",
+   [
+    "Bible books",
+    "Browse the original reading library.",
+    "#books"
+   ]
+  ],
+  [
+   "Life Guidance",
+   [
+    "Guidance",
+    "Explore the original life-guidance section.",
+    "#guidance"
+   ]
+  ],
+  [
+   "Life Restored",
+   [
+    "Life restored",
+    "Read the account and reflections on restored life.",
+    "#life-restored"
+   ]
+  ],
+  [
+   "Discovery",
+   [
+    "Discover",
+    "Explore the original discovery section.",
+    "#discover"
+   ]
+  ],
+  [
+   "Resurrection",
+   [
+    "Beyond the Grave",
+    "Read the original resurrection page.",
+    "/beyond-the-grave.html"
+   ],
+   [
+    "Father's House",
+    "Travel to the Father's House and Bethany.",
+    {
+     "world": "fathers",
+     "region": 1
+    }
+   ]
+  ],
+  [
+   "Nexus Archive",
+   [
+    "Scripture Nexus",
+    "Open the complete original reading page.",
+    ""
+   ]
+  ]
+ ],
+ "faith": [
+  [
+   "Daniel",
+   [
+    "Daniel and the lions",
+    "Read the original Daniel story.",
+    "/lion-den-faith.html"
+   ]
+  ],
+  [
+   "Samson",
+   [
+    "Strength given",
+    "Read the original Samson story.",
+    "/samson-strength.html"
+   ]
+  ],
+  [
+   "Garden of Eden",
+   [
+    "Choice in the garden",
+    "Read the original Adam and Eve story.",
+    "/adam-and-eve.html"
+   ]
+  ],
+  [
+   "Ransom and Promise",
+   [
+    "The ransom",
+    "Read the original story.",
+    "/jesus-ransom-promise.html"
+   ]
+  ],
+  [
+   "Baby Moses",
+   [
+    "Baby Moses",
+    "Read the original story.",
+    "/baby-moses.html"
+   ]
+  ],
+  [
+   "Story Archive",
+   [
+    "Faith Stories",
+    "Explore the complete story archive.",
+    "#story-archive"
+   ]
+  ]
+ ],
+ "first": [
+  [
+   "First Orbit Archive",
+   [
+    "Echoes",
+    "Explore the recovered archive.",
+    "#echoes"
+   ]
+  ],
+  [
+   "MIDI Collection",
+   [
+    "Original jukebox",
+    "Read the recovered MIDI collection page.",
+    "#jukebox"
+   ]
+  ],
+  [
+   "Sandy's Angels",
+   [
+    "Sandy's Angels",
+    "Explore the restored memory.",
+    "#sandys-angels"
+   ]
+  ],
+  [
+   "Poetry Archive",
+   [
+    "Flower poem",
+    "Read the original poem.",
+    "/flower-poem.html"
+   ],
+   [
+    "Unborn child",
+    "Read the original writing.",
+    "/unborn-child.html"
+   ],
+   [
+    "Just a river",
+    "Read the original writing.",
+    "/just-a-river.html"
+   ]
+  ],
+  [
+   "Sound Console",
+   [
+    "Astralis music",
+    "Open the native music and radio console.",
+    {
+     "music": true
+    }
+   ]
+  ],
+  [
+   "Orbital Navigation",
+   [
+    "First Orbit",
+    "Explore the orbital archive.",
+    0
+   ],
+   [
+    "Original page",
+    "Browse the complete archive.",
+    ""
+   ]
+  ]
+ ],
+ "emerald": [
+  [
+   "Living Grove",
+   [
+    "The grove",
+    "Visit the forest and its animals.",
+    0
+   ],
+   [
+    "Banyan deer",
+    "Read the original teaching.",
+    "#banyan"
+   ]
+  ],
+  [
+   "Hindu Wisdom",
+   [
+    "Nachiketas",
+    "Explore the original story.",
+    "#nachiketas"
+   ],
+   [
+    "Karma",
+    "Explore the original discussion.",
+    "#karma"
+   ]
+  ],
+  [
+   "Buddhist Wisdom",
+   [
+    "The arrow",
+    "Read the original teaching.",
+    "#arrow"
+   ],
+   [
+    "The Kalamas",
+    "Explore the original teaching.",
+    "#kalamas"
+   ]
+  ],
+  [
+   "Cosmos",
+   [
+    "Space and cosmos",
+    "Explore the original cosmic reflections.",
+    "#space-cosmos"
+   ],
+   [
+    "Venus",
+    "Read about the morning star.",
+    "#venus-morning-star"
+   ]
+  ],
+  [
+   "Historical Records",
+   [
+    "Evidence and records",
+    "Explore the original evidence library.",
+    "#evidence-records"
+   ],
+   [
+    "Bible archaeology",
+    "Read the original archaeology section.",
+    "#bible-archaeology"
+   ]
+  ],
+  [
+   "Wisdom Archive",
+   [
+    "Ancient stories",
+    "Explore the original story collection.",
+    "#ancient-stories"
+   ],
+   [
+    "Emerald Wisdom",
+    "Open the complete original world page.",
+    ""
+   ]
+  ]
+ ],
+ "fathers": [
+  [
+   "Garden of Welcome",
+   [
+    "Garden",
+    "Explore the garden, river and city.",
+    0
+   ]
+  ],
+  [
+   "Bethany",
+   [
+    "Lazarus",
+    "Visit the Bethany reflection.",
+    1
+   ]
+  ],
+  [
+   "Scripture Passage",
+   [
+    "Original passage",
+    "Read the passage on the original page.",
+    "#passage"
+   ]
+  ],
+  [
+   "Life Restored",
+   [
+    "Beyond the Grave",
+    "Read the original resurrection reflections.",
+    "/beyond-the-grave.html"
+   ]
+  ],
+  [
+   "Scripture Nexus",
+   [
+    "Reading hall",
+    "Travel to the Scripture Nexus.",
+    {
+     "world": "scripture",
+     "region": 0
+    }
+   ]
+  ],
+  [
+   "World Archive",
+   [
+    "Father's House",
+    "Explore the complete original world page.",
+    ""
+   ]
+  ]
+ ]
+};
+let worldStation=null,worldItemIndex=0;
+const bridgeStationPoses=new Map();
+function deckCenter(id,index){
+ const centers={wild:[[0,3.8],[0,3.8]],toon:[[0,0],[0,3],[0,3],[0,3]],rainbow:[[0,11.5],[-3,11.5],[0,16.5]],fathers:[[-7,7],[0,7]],faith:[[0,4.7]],first:[[0,5]],emerald:[[0,5]],scripture:[[0,5]]};
+ return centers[id]?.[index]||[0,5];
+}
+function configureWorldDeck(id=null,index=0){
+ closeScience();standFromChair(false);
+ if(!id){
+  for(const [st,pose] of bridgeStationPoses){sanctuary.add(st.g);st.g.position.copy(pose.position);st.g.rotation.copy(pose.rotation);st.role=pose.role;drawScienceStation(st,0,false);st.awake=false;st.last=-1;}
+  bridgeStationPoses.clear();universalDeck.visible=false;worldStation=null;return;
+ }
+ const center=deckCenter(id,index);universalDeck.position.set(center[0],0,center[1]);universalDeck.visible=true;
+ const catalog=worldStationCatalog[id];
+ scienceStations.forEach((st,i)=>{
+  if(!bridgeStationPoses.has(st))bridgeStationPoses.set(st,{position:st.g.position.clone(),rotation:st.g.rotation.clone(),role:st.role});
+  universalDeck.add(st.g);const side=i<3?-1:1;
+  st.g.position.set(side*2.7,.14,((i%3)-1)*2.35);
+  st.g.rotation.set(0,(i===0?-side:side)*Math.PI/2,0);st.role=catalog[i][0];st.awake=false;st.last=-1;drawScienceStation(st,0,false);
+ });
+ universalDeck.updateMatrixWorld(true);
+}
+function worldDeckWalkable(x,z){
+ if(!universalDeck.visible)return false;
+ const dx=(x-universalDeck.position.x)/4.02,dz=(z-universalDeck.position.z)/4.6;
+ return dx*dx+dz*dz<1;
+}
+function worldDeckSpawn(){return [universalDeck.position.x,0,universalDeck.position.z+1.35];}
 // Compact, decorative operator seats. Parent to the console so layout edits carry the seat along.
 function createScienceChair(parent,operatorSide){
  const chair=new T.Group();chair.name='Starship operator chair';chair.position.set(0,0,operatorSide*.98);chair.rotation.y=operatorSide===1?0:Math.PI;parent.add(chair);
@@ -190,7 +737,7 @@ function drawScienceStation(s,t,awake){
  const c=s.c,g=c.getContext('2d'),w=c.width,h=c.height;
  g.fillStyle=awake?'#061b2b':'#08121b';g.fillRect(0,0,w,h);
  g.strokeStyle=awake?'#58cfff':'#244b60';g.lineWidth=4;g.strokeRect(8,8,w-16,h-16);
- g.textAlign='left';g.fillStyle=awake?'#bcefff':'#5a8297';g.font='bold 30px system-ui';g.fillText('ASTRALIS / SCIENCE',28,48);
+ g.textAlign='left';g.fillStyle=awake?'#bcefff':'#5a8297';g.font='bold 30px system-ui';g.fillText(universalDeck.visible?'ASTRALIS / WORLD':'ASTRALIS / SCIENCE',28,48,550);
  g.fillStyle='#0a243b';g.fillRect(594,18,148,64);g.strokeStyle='#42baff';g.lineWidth=2;g.strokeRect(594,18,148,64);g.textAlign='center';g.fillStyle='#80dcff';g.font='bold 38px system-ui';g.fillText(s.id,668,63);g.textAlign='left';g.fillStyle=awake?'#bcefff':'#5a8297';
  g.font='21px system-ui';g.fillText(awake?'SENSOR ARRAY ONLINE':'STANDBY • APPROACH TO WAKE',28,80);
  const cx=174,cy=222;
@@ -208,9 +755,9 @@ function drawScienceStation(s,t,awake){
 function scienceDisplayFlipped(dx,dz,yaw,previous){const side=dx*Math.sin(yaw)+dz*Math.cos(yaw);return side<-.22?true:side>.22?false:previous;}
 function updateScienceStations(t,eye){
  for(const s of scienceStations){
-  const flipped=scienceDisplayFlipped(eye.x-s.g.position.x,eye.z-s.g.position.z,s.g.rotation.y,s.displayFlipped);
+  const pos=s.g.getWorldPosition(new T.Vector3());const flipped=scienceDisplayFlipped(eye.x-pos.x,eye.z-pos.z,s.g.rotation.y,s.displayFlipped);
   if(flipped!==s.displayFlipped){s.displayFlipped=flipped;s.map.rotation=flipped?Math.PI:0;s.map.updateMatrix();}
-  const distance=Math.hypot(eye.x-s.g.position.x,eye.z-s.g.position.z),awake=distance<(s.awake?2.85:2.6);
+  const distance=Math.hypot(eye.x-pos.x,eye.z-pos.z),awake=distance<(s.awake?2.85:2.6);
   const dt=s.frame<0?.016:Math.max(0,Math.min(.1,t-s.frame));s.frame=t;
   s.wake=T.MathUtils.lerp(s.wake,awake?1:0,1-Math.exp(-dt*6));
   s.glow.color.setHex(0x30556b).lerp(new T.Color(0xa4edff),s.wake*(.86+.14*Math.sin(t*3)));
@@ -759,7 +1306,7 @@ function paint(m,txt,accent='#c2a5ff',kind='pill'){
 }
 const title=tile(1.02,.15,-.23,.46);paint(title,'ASTRALIS NOVA • NEXUS','#dfcaff','text');
 const exitTile=tile(.46,.15,.53,.46,{exitVR:true});paint(exitTile,'EXIT VR','#ff9aaf');
-const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.79','#b6dcfa','text');
+const note=tile(1.45,.12,0,.30);paint(note,'VERSION 036.1.80','#b6dcfa','text');
 const updatePanel=tile(1.45,.13,0,.14);paint(updatePanel,'NEXUS READY','#b6dcfa','text');
 const transcript=tile(1.80,.66,0,-1.45);transcript.material.map.image.width=1024;transcript.material.map.image.height=360;
 function paintTranscript(message){
@@ -971,7 +1518,7 @@ function activeWorld(){return onToon?vrWorlds.toon:nativeWorld?.world||null;}
 function describeWorld(){return onToon?guideDescriptions[toonLevel]:nativeWorld?.region.description||'You are aboard the Astralis exploration starship. Choose a world inside Nova to travel without leaving VR.';}
 function guideAction(action){
  if(action==='voice'){guideVoice=!guideVoice;if(!guideVoice){cancelNovaAudio();setNexusStatus('GUIDE VOICE OFF');}else speakNova('Nexus online, Captain! Where shall we explore?');return;}
- if(action==='back'){closePage();if(onToon)switchToon(false);else if(nativeWorld)switchNativeWorld(null);else if(currentView().getWorldPosition(new T.Vector3()).z>9.05){goToShipDeck(false);return;}else showNexus(false);speakNova('Welcome aboard the Astralis, Captain! I saved you the best seat.');return;}
+ if(action==='back'){closePage();closeScience();if(onToon)switchToon(false);else if(nativeWorld)switchNativeWorld(null);else if(currentView().getWorldPosition(new T.Vector3()).z>9.05){goToShipDeck(false);return;}else showNexus(false);speakNova('Welcome aboard the Astralis, Captain! I saved you the best seat.');return;}
  if(action==='describe'){speakNova(describeWorld());return;}
  if(action==='original'){const world=activeWorld();if(world)openPage(world.path);else speakNova('Choose a planet first to read its original page.');return;}
  const world=activeWorld();if(!world){speakNova('Choose a planet before changing regions.');return;}
@@ -1426,7 +1973,7 @@ function pageAction(action){
   if(scienceTexture){scienceTexture.dispose();scienceTexture=null;}
   scienceVideoScreen.material.map=null;scienceVideoScreen.material.needsUpdate=true;scienceVideoScreen.visible=false;planetHologram.visible=true;
  }
- function closeScience(){sciencePanel.visible=false;stopScienceVideo();sciencePhase='idle';sciencePreview=false;}
+ function closeScience(){worldStation=null;sciencePanel.visible=false;stopScienceVideo();sciencePhase='idle';sciencePreview=false;}
  function scanScience(){
   stopScienceVideo();sciencePreview=false;scienceIndex=(scienceIndex+1)%scienceSignals.length;scienceStart=performance.now()*.001;sciencePhase='scanning';scienceRadarLast=-1;scienceRadar.visible=true;planetHologram.visible=false;playAirlockChime();
   const s=scienceSignals[scienceIndex];scienceGlobe.material.map=surfaceMap(s.surface);scienceGlobe.material.color.setHex(s.tint);scienceGlobe.material.emissive.setHex(s.color);scienceGlobe.material.emissiveIntensity=.13;scienceGlobe.material.needsUpdate=true;scienceAura.material.color.setHex(s.color);
@@ -1610,7 +2157,31 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
  const lesson=academyLessons[academyIndex];scienceMessage(lesson[0]);paintMusic(scienceSubtitle,'REAL ASTRONOMY • LESSON '+(academyIndex+1)+' / '+academyLessons.length);paintMusic(scienceDetail,lesson[2]);paintMusic(scienceCredit,'EDUCATIONAL SCHEMATIC • NOT TO SCALE');paintMusic(scienceData,lesson[3]);
  const c=scienceRadar.material.map.image;c.width=1152;c.height=500;const g=c.getContext('2d');g.fillStyle='#07192b';g.fillRect(0,0,c.width,c.height);g.fillStyle='#9ce5ff';g.textAlign='center';g.font='bold 48px system-ui';g.fillText(lesson[1],576,100,1050);g.fillStyle='#e7f5ff';g.font='36px system-ui';let line='',y=195;for(const word of lesson[4].split(' ')){const next=line?line+' '+word:word;if(g.measureText(next).width>1000&&line){g.fillText(line,576,y);y+=48;line=word;}else line=next;}if(line)g.fillText(line,576,y);scienceRadar.material.map.needsUpdate=true;
  }
- function scienceAction(action){
+ function paintWorldStation(){
+ const [role,...items]=worldStationCatalog[activeWorld().id][Number(worldStation.id.slice(2))-1],item=items[worldItemIndex];
+ stopScienceVideo();sciencePhase='idle';planetHologram.visible=false;scienceRadar.visible=true;
+ finderPrevButton.visible=finderNextButton.visible=false;scienceLeft.visible=true;scienceSubtitle.scale.x=1;academyButton.visible=true;
+ paint(scienceHeader,worldStation.id+' • '+role.toUpperCase(),'#53caff','text');
+ scienceMessage(activeWorld().name.toUpperCase());paintMusic(scienceSubtitle,'WORLD ARCHIVE • '+(worldItemIndex+1)+' / '+items.length);
+ paintMusic(scienceLeft,'NEXT ITEM');paintMusic(scienceRight,'OPEN');paintMusic(academyButton,'NARRATE');
+ paintMusic(scienceDetail,item[0]);paintMusic(scienceCredit,'ORIGINAL WORLD CONTENT');paintMusic(scienceData,'SELECT OPEN TO EXPLORE');
+ const c=scienceRadar.material.map.image;c.width=1152;c.height=500;const g=c.getContext('2d');g.fillStyle='#07192b';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#439ac2';g.lineWidth=4;g.strokeRect(10,10,1132,480);g.textAlign='center';g.fillStyle='#9ce5ff';g.font='bold 52px system-ui';g.fillText(item[0],576,95,1050);g.fillStyle='#e7f5ff';g.font='38px system-ui';let line='',y=180;for(const word of item[1].split(' ')){const next=line?line+' '+word:word;if(g.measureText(next).width>1020&&line){g.fillText(line,576,y);y+=49;line=word;}else line=next;}if(line)g.fillText(line,576,y);scienceRadar.material.map.needsUpdate=true;
+}
+function worldStationAction(action){
+ if(action==='close'){closeScience();return;}
+ const w=activeWorld();if(!w||!worldStation)return;
+ const items=worldStationCatalog[w.id][Number(worldStation.id.slice(2))-1].slice(1),item=items[worldItemIndex];
+ if(action==='scan'){worldItemIndex=(worldItemIndex+1)%items.length;paintWorldStation();return;}
+ if(action==='academy'){unlockVoiceAudio();speakNova(item[1],true);return;}
+ if(action!=='video')return;
+ const dest=item[2];closeScience();
+ if(Number.isInteger(dest)){travelWorld(w.id,dest);return;}
+ if(dest?.world){travelWorld(dest.world,dest.region);return;}
+ if(dest?.music){openMusic();return;}
+ if(typeof dest==='string')openPage(dest.startsWith('/')?dest:w.path+dest);
+}
+function scienceAction(action){
+   if(worldStation&&activeWorld()){worldStationAction(action);return;}
    if(action==='academy'){if(currentRole==='Astronomy Academy'){currentRole='Stellar Cartography';paint(scienceHeader,'SC1 • STELLAR CARTOGRAPHY','#53caff','text');setupRole();}else showAcademy();return;}
    if(currentRole==='Astronomy Academy'&&action!=='close'){if(action==='scan'){academyIndex=(academyIndex+1)%academyLessons.length;showAcademy();}else if(action==='video'){unlockVoiceAudio();speakNova(academyLessons[academyIndex][4],true);}return;}
    if(action==='finderPrev'||action==='finderNext'){finderSelection=(finderSelection+starNames.length+(action==='finderPrev'?-1:1))%starNames.length;refreshFinder();return;}
@@ -1623,13 +2194,13 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
    if(currentRole==='Lunar Observation'){planetHologram.scale.setScalar(second?1.08:.73);paintMusic(scienceData,second?'1.5× VIEW':'1× VIEW');return;}
  if(action==='scan')scanScience();else if(action==='video')playScienceVideo();}
  function openScience(station=null){
-  if(activeWorld()){speakNova('Return to the Astralis to use the science station.');return;}
+  if(activeWorld()&&!station){speakNova('Select one of the six world stations on the Holodeck.');return;}worldStation=activeWorld()?station:null;worldItemIndex=0;
   closePage();musicPanel.visible=false;showNexus(false);const view=currentView(),eye=view.getWorldPosition(new T.Vector3()),forward=new T.Vector3(0,0,-1).applyQuaternion(view.getWorldQuaternion(new T.Quaternion())).normalize();
   if(station)station.triggered=true;
   currentRole=station?.role||'Deep Space Signals';
   paint(scienceHeader,(station?station.id:'NEXUS')+' • '+currentRole.toUpperCase(),'#53caff','text');
   // Project directly into the viewer's sightline, not behind the station.
-  sciencePanel.position.copy(eye).addScaledVector(forward,renderer.xr.isPresenting?2.2:Math.max(2.6,2.4*innerHeight/innerWidth));sciencePanel.position.y+=.18;sciencePanel.lookAt(eye);sciencePanel.visible=true;setupRole();sciencePanel.updateMatrixWorld(true);
+  sciencePanel.position.copy(eye).addScaledVector(forward,renderer.xr.isPresenting?2.2:Math.max(2.6,2.4*innerHeight/innerWidth));sciencePanel.position.y+=.18;sciencePanel.lookAt(eye);sciencePanel.visible=true;if(worldStation)paintWorldStation();else setupRole();sciencePanel.updateMatrixWorld(true);
  }
  
  
@@ -1675,10 +2246,10 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
  const beamEye=new T.Vector3();
  function updateTransporter(t){
    const world=activeWorld()?.id||'dock';
-   transporter.visible=world==='dock'||world==='first';
+   transporter.visible=world==='dock'||universalDeck.visible;
    if(!transporter.visible){beamFrom=null;onTransportPad=false;return;}
    const atDock=world==='dock';
-   transporter.position.set(atDock?2.8:0,0,atDock?17:6);
+   transporter.position.set(atDock?2.8:universalDeck.position.x,0,atDock?17:universalDeck.position.z-3.35);
    transporter.rotation.y=atDock?Math.PI:0;
    currentView().getWorldPosition(beamEye);
    const near=Math.hypot(beamEye.x-transporter.position.x,beamEye.z-transporter.position.z)<1.48;
@@ -1701,10 +2272,10 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
    beamFrom=null;
    streaks.visible=false;
    if(beamDestination)travelWorld(beamDestination.id,beamDestination.region);
-   else{switchNativeWorld(null);placeWithHeight([2.8,0,17]);}
+   else{if(onToon)switchToon(false);else switchNativeWorld(null);placeWithHeight([2.8,0,17]);}
  }
 
- function activeTargets(){const modal=layoutReportPanel.visible?layoutReportTargets:layoutPanel.visible?layoutTargets.filter(m=>m.visible):sciencePanel.visible?scienceTargets.filter(m=>m.visible&&(m!==scienceRadar||currentRole==='Stellar Cartography')):musicPanel.visible?musicTargets.filter(m=>m.visible):pageGroup.visible?pageControls:orbPrompt.visible?promptButtons:nexus.visible?nexusTargets.filter(m=>m.visible):null;if((orbPrompt.visible&&modal===promptButtons)||(nexus.visible&&modal&&!layoutReportPanel.visible&&!layoutPanel.visible&&!sciencePanel.visible&&!musicPanel.visible&&!pageGroup.visible&&!orbPrompt.visible))return modal;if(modal)return nova.visible?[...modal,novaHit]:modal;const padControls=transporter.visible?[scottyCore]:[];return (onToon||nativeWorld)?[...padControls,novaHit,...(nativeWorld?.exhibits||[])]:[...padControls,...targets,...benchLayouts.map(st=>st.hit),...finderHitTargets];}
+ function activeTargets(){const modal=layoutReportPanel.visible?layoutReportTargets:layoutPanel.visible?layoutTargets.filter(m=>m.visible):sciencePanel.visible?scienceTargets.filter(m=>m.visible&&(m!==scienceRadar||currentRole==='Stellar Cartography')):musicPanel.visible?musicTargets.filter(m=>m.visible):pageGroup.visible?pageControls:orbPrompt.visible?promptButtons:nexus.visible?nexusTargets.filter(m=>m.visible):null;if((orbPrompt.visible&&modal===promptButtons)||(nexus.visible&&modal&&!layoutReportPanel.visible&&!layoutPanel.visible&&!sciencePanel.visible&&!musicPanel.visible&&!pageGroup.visible&&!orbPrompt.visible))return modal;if(modal)return nova.visible?[...modal,novaHit]:modal;const padControls=transporter.visible?[scottyCore]:[];return (onToon||nativeWorld)?[...padControls,novaHit,...targets.filter(m=>Number.isInteger(m.userData.scienceStation)||Number.isInteger(m.userData.seatIndex)),...(nativeWorld?.exhibits||[])]:[...padControls,...targets,...benchLayouts.map(st=>st.hit),...finderHitTargets];}
 const orbPrompt=new T.Group();scene.add(orbPrompt);orbPrompt.visible=false;
 const promptButtons=[];
 function promptTile(w,h,x,y,action,caption){
@@ -1773,7 +2344,7 @@ async function syncScene(manual=true){
  const next=data.objects.filter(o=>!(o.type==='sphere'&&o.color.toLowerCase()==='#89dfff')).map(o=>{const m=new T.Mesh(o.type==='sphere'?new T.SphereGeometry(o.size,24,16):new T.BoxGeometry(o.size,o.size,o.size),new T.MeshStandardMaterial({color:o.color,emissive:o.color,emissiveIntensity:.25}));m.position.fromArray(o.position);return m;});
  for(const child of [...liveGroup.children]){liveGroup.remove(child);child.geometry.dispose();child.material.dispose();}
  if(next.length)liveGroup.add(...next);novaHome.fromArray(data.nova.position);nova.scale.setScalar(data.nova.scale);sky.material.color.set(data.starColor);if(nativeWorld||onToon)bridgeBackground.set(data.background);else scene.background.set(data.background);
- liveRevision=data.revision;setText(note,'V036.1.79 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
+ liveRevision=data.revision;setText(note,'V036.1.80 • SCENE '+liveRevision);setText(updatePanel,'LIVE UPDATE APPLIED');
  }catch(e){if(manual||!liveRevision)setText(updatePanel,'UPDATE FAILED - RETRY');console.warn('Scene update',e);}finally{syncing=false;}
 }
 
@@ -1834,8 +2405,8 @@ function attachToonSource(){if(!toonFrameReady||!toonFrame)return;try{const doc=
 function showToonRegion(){if(!toonFrameReady||!toonFrame)return;const source=toonFrame.contentWindow.astralisVRSource;if(source){source.setRegion(toonRegions[toonLevel]);source.tick();}else{const region=toonFrame.contentDocument.getElementById(toonRegions[toonLevel]);if(region)toonFrame.contentWindow.scrollTo({top:region.offsetTop,behavior:'instant'});}attachToonSource();}
 function startToonSource(){closeToonSource();const serial=toonLoadSerial;const frame=document.createElement('iframe');toonFrame=frame;frame.title='Original Toon Planet animation source';frame.tabIndex=-1;frame.style.cssText='position:fixed;top:0;left:0;width:1000px;height:720px;border:0;pointer-events:none;z-index:-1';frame.onload=()=>{if(serial!==toonLoadSerial)return;toonFrameReady=true;showToonRegion();};frame.src=vrWorlds.toon.path+'?holodeck-source=1';document.body.prepend(frame);}
 function tickToonSource(t){if(t-toonSourceLast>=.033){toonSourceLast=t;toonFrame?.contentWindow?.astralisVRSource?.tick();}if(t-toonLast<.067)return;toonLast=t;for(const l of toonLayers){const ready=l.source.width>1&&l.source.height>1&&!l.source.hidden;l.mesh.visible=ready;if(ready)l.tex.needsUpdate=true;}}
-function setToonLevel(i){toonLevel=i;toonZones.forEach((g,j)=>g.visible=j===i);scene.background.set(zoneColors[i]);scene.fog=i===3?new T.FogExp2(0x0a405b,.029):i===2?new T.Fog(0x30241e,10,39):i===1?new T.Fog(0x182334,28,86):null;placeWithHeight([0,0,5]);scene.updateMatrixWorld(true);anchorToonNav();setText(toonTitle,toonNames[i]);showToonRegion();status.textContent='Toon Planet • '+toonNames[i];}
-function switchToon(enter,region=0){if(enter===onToon)return;if(shipHum)shipHum.gain.gain.value=enter?0:.035;showNexus(false);if(enter){bridgeBackground.copy(scene.background);savedRig.copy(rig.position);savedYaw=rig.rotation.y;}onToon=enter;toon.visible=enter;toonNav.visible=false;for(const o of bridgeObjects)o.visible=!enter;galaxy.visible=sky.visible=liveGroup.visible=!enter;nova.visible=true;if(enter){setToonLevel(region);startToonSource();speakNova(arrivalMessage(guideDescriptions[region]));}else{closeToonSource();scene.fog=null;scene.background.copy(bridgeBackground);rig.position.copy(savedRig);rig.rotation.y=savedYaw;nova.position.copy(novaHome);status.textContent='Bridge online.';}if(!renderer.xr.isPresenting){camera.position.set(0,1.65,enter?0:5);camera.rotation.set(0,0,0);}}
+function setToonLevel(i){toonLevel=i;toonZones.forEach((g,j)=>g.visible=j===i);scene.background.set(zoneColors[i]);scene.fog=i===3?new T.FogExp2(0x0a405b,.029):i===2?new T.Fog(0x30241e,10,39):i===1?new T.Fog(0x182334,28,86):null;configureWorldDeck('toon',i);placeWithHeight(worldDeckSpawn());scene.updateMatrixWorld(true);anchorToonNav();setText(toonTitle,toonNames[i]);showToonRegion();status.textContent='Toon Planet • '+toonNames[i];}
+function switchToon(enter,region=0){if(enter===onToon)return;if(shipHum)shipHum.gain.gain.value=enter?0:.035;showNexus(false);if(enter){bridgeBackground.copy(scene.background);savedRig.copy(rig.position);savedYaw=rig.rotation.y;}onToon=enter;toon.visible=enter;toonNav.visible=false;for(const o of bridgeObjects)o.visible=!enter;galaxy.visible=sky.visible=liveGroup.visible=!enter;nova.visible=true;if(enter){setToonLevel(region);startToonSource();speakNova(arrivalMessage(guideDescriptions[region]));}else{configureWorldDeck();closeToonSource();scene.fog=null;scene.background.copy(bridgeBackground);rig.position.copy(savedRig);rig.rotation.y=savedYaw;nova.position.copy(novaHome);status.textContent='Bridge online.';}if(!renderer.xr.isPresenting){camera.position.set(0,1.65,enter?0:5);camera.rotation.set(0,0,0);yaw=pitch=0;}}
 const bridgeBackground=new T.Color();const savedRig=new T.Vector3();let savedYaw=0;
 function guideSideOffset(){if(nativeWorld?.world.id==='wild')return 4;
  return nativeWorld?.world.id==='faith'?3.6:.8;}
@@ -1845,7 +2416,7 @@ function arrivalMessage(description){
 function setNativeRegion(index,arrival=false){
  if(!nativeWorld)return;showNexus(false);
  const region=nativeWorld.setRegion(index);scene.background.set(region.color);
- placeWithHeight(region.spawn);
+ configureWorldDeck(nativeWorld.world.id,nativeWorld.regionIndex);placeWithHeight(worldDeckSpawn());
  if(!renderer.xr.isPresenting){camera.position.set(0,1.65,0);camera.rotation.set(0,0,0);yaw=pitch=0;}
  nova.position.copy(rig.position).add(new T.Vector3(guideSideOffset(),0,-2.2));
  speakNova(arrival?arrivalMessage(region.description):region.description);
@@ -1854,7 +2425,7 @@ function switchNativeWorld(id,region=0){
  showNexus(false);
  if(nativeWorld){
   if(nativeWorld.world.id===id){setNativeRegion(region);return;}
-  nativeWorld.dispose();nativeWorld=null;
+  configureWorldDeck();nativeWorld.dispose();nativeWorld=null;
   scene.background.copy(bridgeBackground);rig.position.copy(savedRig);rig.rotation.y=savedYaw;nova.position.copy(novaHome);
   for(const object of bridgeObjects)object.visible=true;galaxy.visible=sky.visible=liveGroup.visible=true;
   if(shipHum)shipHum.gain.gain.value=.035;
@@ -1942,12 +2513,12 @@ async function toggleShipHum(){try{if(shipAudio){const ctx=shipAudio;shipAudio=n
 function travelWorld(id,region=0){if(evaActive)endEVA();
  standFromChair(false);
  if(!Object.hasOwn(vrWorlds,id)){speakNova('That world is not available yet.');return;}
- closePage();
+ closePage();closeScience();closeLayoutStation(true);layoutEnabled=false;diagnosticPinned=null;
  if(id==='toon'){if(nativeWorld)switchNativeWorld(null);if(onToon){showNexus(false);setToonLevel(region);speakNova(guideDescriptions[toonLevel]);}else switchToon(true,region);}
  else{if(onToon)switchToon(false);switchNativeWorld(id,region);}
 }
 function standFromChair(announce=true){if(!seatedState)return;const previous=seatedState;seatedState=null;rig.position.copy(previous.position);rig.rotation.copy(previous.rotation);rig.updateMatrixWorld(true);refreshHeight();if(announce)speakNova('Standing. Normal movement restored.');}
-function sitAtChair(st,benchLocalX=0){if(!st||activeWorld())return;if(layoutEnabled){openLayoutStation(st);return;}if(seatedState?.station===st){standFromChair();return;}standFromChair(false);const height=seatHeightOffsets.get(st.id)||0;const isBench=benchLayouts.includes(st),seat=st.chair||st.g;const view=currentView(),eye=view.getWorldPosition(new T.Vector3()),chairPoint=seat.localToWorld(new T.Vector3(isBench?T.MathUtils.clamp(benchLocalX,-.55,.55):0,(isBench?(st.exterior?1.37:1.18):1.25)+height,0));if(Math.hypot(eye.x-chairPoint.x,eye.z-chairPoint.z)>3.5){speakNova('Approach the seat to sit.');return;}const forward=new T.Vector3(0,0,-1).applyQuaternion(view.getWorldQuaternion(new T.Quaternion()));// Keep the current viewing direction on an open bench; face the console on operator chairs.
+function sitAtChair(st,benchLocalX=0){if(!st||(activeWorld()&&!scienceStations.includes(st)))return;if(layoutEnabled&&!activeWorld()){openLayoutStation(st);return;}if(seatedState?.station===st){standFromChair();return;}standFromChair(false);const height=seatHeightOffsets.get(st.id)||0;const isBench=benchLayouts.includes(st),seat=st.chair||st.g;const view=currentView(),eye=view.getWorldPosition(new T.Vector3()),chairPoint=seat.localToWorld(new T.Vector3(isBench?T.MathUtils.clamp(benchLocalX,-.55,.55):0,(isBench?(st.exterior?1.37:1.18):1.25)+height,0));if(Math.hypot(eye.x-chairPoint.x,eye.z-chairPoint.z)>3.5){speakNova('Approach the seat to sit.');return;}const forward=new T.Vector3(0,0,-1).applyQuaternion(view.getWorldQuaternion(new T.Quaternion()));// Keep the current viewing direction on an open bench; face the console on operator chairs.
 const desired=isBench&&!st.exterior?forward:new T.Vector3(0,0,-1).applyQuaternion(seat.getWorldQuaternion(new T.Quaternion()));const angle=Math.atan2(-desired.x,-desired.z)-Math.atan2(-forward.x,-forward.z);seatedState={station:st,position:rig.position.clone(),rotation:rig.rotation.clone(),height};seatStickDirection=0;seatStickNext=0;rig.rotation.y+=angle;rig.updateMatrixWorld(true);const movedEye=currentView().getWorldPosition(new T.Vector3());rig.position.add(chairPoint.sub(movedEye));rig.updateMatrixWorld(true);refreshHeight();speakNova('Seated at '+st.id+'. Push the right stick up or down to adjust seat height. Move the left stick to stand.');}
 function activate(){
  const hit=ray.intersectObjects(activeTargets())[0];if(!hit)return;
@@ -2020,6 +2591,7 @@ for(let i=0;i<2;i++){const c=renderer.xr.getController(i);rig.add(c);controllers
 let walkTime=0,turnReady=true,returnPressed=false;
 const walkEye=new T.Vector3(),walkDir=new T.Vector3(),walkRight=new T.Vector3(),walkDelta=new T.Vector3();
 function canWalk(x,z){
+ if(activeWorld()&&worldDeckWalkable(x,z))return true;
  if(onToon)return Math.abs(x)<(toonLevel===2?4.3:15)&&z>-15&&z<15;
  if(nativeWorld)return nativeWorld.canWalk(x,z);
  return shipWalkable(x,z);
@@ -2135,7 +2707,7 @@ function moveNova(time){
  const delta=motionGoal.clone().sub(nova.position);const distance=delta.length();
  if(distance>.035)nova.position.addScaledVector(delta,Math.min(1,dt*(movementMode==='Follow'?3.8:.65)/distance));
 }
-renderer.setAnimationLoop((timestamp,xrFrame)=>{const tracked=viewerPose.capture(xrFrame);if(tracked&&pendingXRSpawn){placeWithHeight(pendingXRSpawn);calibrateStandingHeight();pendingXRSpawn=null;}const time=performance.now()*.001;if(!activeWorld()){updateAirlock(time);updateScienceStations(time,currentView().getWorldPosition(new T.Vector3()));}updateTransporter(time);updateShieldHum(time);updateScience(time);walkBridge(time);moveNova(time);keepNovaClear();if(orbPrompt.visible)orientPrompt();if(!onToon&&!nativeWorld){if(galaxyLast&&!galaxyPaused)galaxyClock+=Math.min(.05,time-galaxyLast);galaxyLast=time;driftGalaxy(galaxyClock);animateSanctuary(time);}else galaxyLast=0;if(onToon){tickToonSource(time);animateToon(time);}if(nativeWorld){nativeWorld.update(time);if(xrFrame&&!nexus.visible&&!orbPrompt.visible)nativeWorld.scanHands?.(xrFrame,renderer.xr.getReferenceSpace(),rig,speakNova);}orbUniforms.uTime.value=time;orb.position.y=1.65+.035*Math.sin(time*1.4);orb.scale.setScalar((nexus.visible?1.13:1)+.025*Math.sin(time*2));halo.position.copy(orb.position);const pulse=.5+.5*Math.sin(time*(guideSpeaking?9:3.2));halo.scale.setScalar(1.03+.18*pulse);halo.material.opacity=.12+.28*pulse;if(time*1000>feedbackUntil)feedback.visible=false;if(performance.now()>armedUntil)confirmLabel.visible=false;marker.visible=false;for(const p of targets){if(p.material?.emissive&&p.userData.url)p.material.emissive.setHex(0);}
+renderer.setAnimationLoop((timestamp,xrFrame)=>{const tracked=viewerPose.capture(xrFrame);if(tracked&&pendingXRSpawn){placeWithHeight(pendingXRSpawn);calibrateStandingHeight();pendingXRSpawn=null;}const time=performance.now()*.001;if(!activeWorld())updateAirlock(time);updateScienceStations(time,currentView().getWorldPosition(new T.Vector3()));updateTransporter(time);updateShieldHum(time);updateScience(time);walkBridge(time);moveNova(time);keepNovaClear();if(orbPrompt.visible)orientPrompt();if(!onToon&&!nativeWorld){if(galaxyLast&&!galaxyPaused)galaxyClock+=Math.min(.05,time-galaxyLast);galaxyLast=time;driftGalaxy(galaxyClock);animateSanctuary(time);}else galaxyLast=0;if(onToon){tickToonSource(time);animateToon(time);}if(nativeWorld){nativeWorld.update(time);if(xrFrame&&!nexus.visible&&!orbPrompt.visible)nativeWorld.scanHands?.(xrFrame,renderer.xr.getReferenceSpace(),rig,speakNova);}orbUniforms.uTime.value=time;orb.position.y=1.65+.035*Math.sin(time*1.4);orb.scale.setScalar((nexus.visible?1.13:1)+.025*Math.sin(time*2));halo.position.copy(orb.position);const pulse=.5+.5*Math.sin(time*(guideSpeaking?9:3.2));halo.scale.setScalar(1.03+.18*pulse);halo.material.opacity=.12+.28*pulse;if(time*1000>feedbackUntil)feedback.visible=false;if(performance.now()>armedUntil)confirmLabel.visible=false;marker.visible=false;for(const p of targets){if(p.material?.emissive&&p.userData.url)p.material.emissive.setHex(0);}
 let hoverHit=null,menuHit=null;
  if(renderer.xr.isPresenting){scene.updateMatrixWorld(true);for(const c of controllers){if(!c.userData.connected)continue;controllerRay(c);const hit=ray.intersectObjects(activeTargets())[0];if(hit){if(!menuHit||hit.distance<menuHit.distance)menuHit=hit;marker.position.copy(hit.point);marker.visible=true;if(planetLabels.has(hit.object)&&(!hoverHit||hit.distance<hoverHit.distance))hoverHit=hit;if(hit.object.userData.url){for(const p of targets){if(p.material?.emissive&&p.userData.url===hit.object.userData.url)p.material.emissive.setHex(0x666666);}}}}}
  else if(mouseAim&&!down){scene.updateMatrixWorld(true);ray.setFromCamera(mouseAim,camera);const hit=ray.intersectObjects(activeTargets())[0];if(hit){menuHit=hit;if(planetLabels.has(hit.object))hoverHit=hit;}}
