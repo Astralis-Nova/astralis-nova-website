@@ -587,7 +587,24 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
     const sign=mesh(parent,new T.BoxGeometry(2.1,.48,.07),new T.MeshBasicMaterial({map}),x,1.35,z);
     sign.userData.reading=reading;exhibits.push(sign);
   }
+  let emeraldFrame;
   function buildGrove(parent) {
+    emeraldFrame=document.createElement('iframe');
+    emeraldFrame.title='Emerald Wisdom sky animation';
+    emeraldFrame.tabIndex=-1;emeraldFrame.setAttribute('aria-hidden','true');
+    emeraldFrame.style.cssText='position:fixed;inset:0;width:800px;height:480px;pointer-events:none;z-index:-2;border:0';
+    emeraldFrame.onload=()=>{
+      if(disposed)return;
+      const doc=emeraldFrame.contentDocument,canvas=doc.getElementById('emeraldSkyCanvas');
+      if(!canvas)return;
+      doc.getElementById('emeraldSky').scrollIntoView();
+      doc.querySelector('button[data-sky-mode="night"]')?.click();
+      const map=new T.CanvasTexture(canvas);textures.add(map);map.colorSpace=T.SRGBColorSpace;
+      map.generateMipmaps=false;map.minFilter=T.LinearFilter;map.wrapS=T.MirroredRepeatWrapping;map.repeat.x=4;
+      mesh(parent,new T.SphereGeometry(80,64,28,0,Math.PI*2,0,Math.PI/2),new T.MeshBasicMaterial({map,side:T.BackSide,fog:false}),0,0,2);
+      let last=-1;motions.push({parent,tick:t=>{if(t-last>.1){map.needsUpdate=true;last=t;}}});
+    };
+    emeraldFrame.src=world.path+'#emeraldSky';document.body.prepend(emeraldFrame);
     sky(parent,0x669491,0xffe6ad);ground(parent,0x557b48);trees(parent);flowers(parent);
     const groveMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,fog:false});
     const grove=mesh(parent,new T.CylinderGeometry(39,39,33,96,1,true),groveMaterial,0,11,2);
@@ -613,6 +630,17 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
       sprite.position.set(11*Math.sin(angle),height/2,2-12*Math.cos(angle));
       motions.push({parent,tick:t=>{
         if(!sprite.visible)return;
+        const life=emeraldFrame?.contentWindow?.EmeraldAnimalLife;
+        if(life){
+          const mind=sprite.userData.mind??=life.createMind({kind:animal,seed:3817+index*1907,x:.5,y:.75,min:.36,max:.64,speed:26,dir:1});
+          const motion=mind.sample(t-(sprite.userData.start??=t));
+          const offset=(motion.x-.5)*24,frame=life.frameAt(animal,motion,columns*2);
+          sprite.position.x=11*Math.sin(angle)+Math.cos(angle)*offset;
+          sprite.position.z=2-12*Math.cos(angle)+Math.sin(angle)*offset;
+          mat.map.repeat.x=motion.dir/columns;
+          mat.map.offset.set((frame%columns+(motion.dir<0?1:0))/columns,(1-Math.floor(frame/columns))*.5);
+          return;
+        }
         const phase=t*.45+index;
         sprite.position.x=11*Math.sin(angle)+Math.cos(angle)*Math.sin(phase)*.85;
         sprite.position.z=2-12*Math.cos(angle)+Math.sin(angle)*Math.sin(phase)*.85;
@@ -707,7 +735,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
     canWalk(x,z){return canWalkRegion(regionFor(world,current),x,z);},
     update(time){if(!disposed)for(const motion of motions)if(motion.parent===regions[current])motion.tick(time);},
     dispose(){
-      if(disposed)return;disposed=true;stopFieldClip();group.removeFromParent();
+      if(disposed)return;disposed=true;emeraldFrame?.remove();stopFieldClip();group.removeFromParent();
       const geometries=new Set(),materials=new Set();
       group.traverse(object=>{
         if(object.geometry)geometries.add(object.geometry);
