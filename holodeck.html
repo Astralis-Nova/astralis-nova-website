@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.84</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.85</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
 // Keep the original Edinburgh greetings available while the full set renders.
 scottyClips.set(scottyLines.help, '/audio/scotty/line-3.wav');
 scottyClips.set(scottyLines.hello, '/audio/scotty/line-0.wav');
@@ -11,7 +11,7 @@ import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.66';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.65';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.84';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.85';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -55,10 +55,6 @@ shipRing(6.85,7.95,.015,glowGold,2,.006);
 shipRing(5.9,6.9,.017,glowViolet,2,.004);
 shipRing(2.85,3.1,.019,glowGold,1,.009);
 shipRing(2.55,2.75,.02,glowBlue,1,.005);
-// Reuse the bridge floor and luminous rings for the open planetary deck.
-const universalDeck=new T.Group();universalDeck.name='Universal Holodeck';universalDeck.visible=false;scene.add(universalDeck);
-const universalFloor=new T.Group();for(const original of sanctuary.children.slice(0,6))universalFloor.add(original.clone());
-universalFloor.scale.set(.57,1,.57);universalFloor.position.set(0,.14,-1.14);universalDeck.add(universalFloor);
 // Continuous low hull and crown ring, with clear panoramic openings between them.
 for(let i=0;i<24;i++){const a=i*Math.PI/12,x=7*Math.sin(a),z=2-8.05*Math.cos(a);const yaw=Math.atan2(8.05*Math.sin(a),7*Math.cos(a));const w=1.85;if(i!==12){const low=shipBox(x,.4,z,w,.8,.30,navy);low.rotation.y=yaw;const trim=shipBox(x,.84,z,w,.045,.31,glowGold);trim.rotation.y=yaw;}const high=shipBox(x,4.05,z,w,.38,.34,metal);high.rotation.y=yaw;
 if(i%3===0&&i!==12){const rib=shipBox(x,2.43,z,.24,3.0,.34,ivory);rib.rotation.y=yaw;const line=shipBox(x,2.43,z,.06,2.8,.35,glowViolet);line.rotation.y=yaw;}}
@@ -869,42 +865,22 @@ const worldStationCatalog={
 };
 let worldStation=null,worldItemIndex=0;
 const bridgeStationPoses=new Map();
-function deckCenter(id,index){
- const centers={wild:[[0,3.8],[0,3.8]],toon:[[0,0],[0,3],[0,3],[0,3]],rainbow:[[0,11.5],[-3,11.5],[0,16.5]],fathers:[[-7,7],[0,7]],faith:[[0,4.7]],first:[[0,5]],emerald:[[0,5]],scripture:[[0,5]]};
- return centers[id]?.[index]||[0,5];
-}
-function configureWorldDeck(id=null,index=0){
+function configureWorldDeck(id=null){
  closeScience();standFromChair(false);
- if(!id){
-  for(const [st,pose] of bridgeStationPoses){sanctuary.add(st.g);st.g.position.copy(pose.position);st.g.rotation.copy(pose.rotation);st.role=pose.role;drawScienceStation(st,0,false);st.awake=false;st.last=-1;}
-  bridgeStationPoses.clear();universalDeck.visible=false;worldStation=null;return;
- }
- if(id==='emerald'){
-  sanctuary.visible=true;
-  universalDeck.visible=false;
-  scienceStations.forEach((st,i)=>{
-   if(!bridgeStationPoses.has(st))bridgeStationPoses.set(st,{position:st.g.position.clone(),rotation:st.g.rotation.clone(),role:st.role});
-   st.role=worldStationCatalog.emerald[i][0];st.awake=false;st.last=-1;drawScienceStation(st,0,false);
-  });
-  return;
- }
- const center=deckCenter(id,index);universalDeck.position.set(center[0],0,center[1]);universalDeck.visible=true;
- const catalog=worldStationCatalog[id];
- scienceStations.forEach((st,i)=>{
-  if(!bridgeStationPoses.has(st))bridgeStationPoses.set(st,{position:st.g.position.clone(),rotation:st.g.rotation.clone(),role:st.role});
-  universalDeck.add(st.g);const side=i<3?-1:1;
-  st.g.position.set(side*2.7,.14,((i%3)-1)*2.35);
-  st.g.rotation.set(0,(i===0?-side:side)*Math.PI/2,0);st.role=catalog[i][0];st.awake=false;st.last=-1;drawScienceStation(st,0,false);
+ sanctuary.visible=true;
+ scienceStations.forEach((station,index)=>{
+  if(id){
+   if(!bridgeStationPoses.has(station))bridgeStationPoses.set(station,station.role);
+   station.role=worldStationCatalog[id][index][0];
+  }else if(bridgeStationPoses.has(station)){
+   station.role=bridgeStationPoses.get(station);
+   bridgeStationPoses.delete(station);
+  }
+  station.worldMode=Boolean(id);station.awake=false;station.last=-1;drawScienceStation(station,0,false);
  });
- universalDeck.updateMatrixWorld(true);
+ worldStation=null;
 }
-function worldDeckWalkable(x,z){
- if(nativeWorld?.world.id==='emerald')return (x/7)**2+((z-2)/8)**2<1;
- if(!universalDeck.visible)return false;
- const dx=(x-universalDeck.position.x)/4.02,dz=(z-universalDeck.position.z)/4.6;
- return dx*dx+dz*dz<1;
-}
-function worldDeckSpawn(){if(nativeWorld?.world.id==='emerald')return [0,0,5];return [universalDeck.position.x,0,universalDeck.position.z+1.35];}
+function worldDeckSpawn(){return [0,0,5];}
 // Compact, decorative operator seats. Parent to the console so layout edits carry the seat along.
 function createScienceChair(parent,operatorSide){
  const chair=new T.Group();chair.name='Starship operator chair';chair.position.set(0,0,operatorSide*.98);chair.rotation.y=operatorSide===1?0:Math.PI;parent.add(chair);
@@ -962,7 +938,7 @@ function drawScienceStation(s,t,awake){
  const c=s.c,g=c.getContext('2d'),w=c.width,h=c.height;
  g.fillStyle=awake?'#061b2b':'#08121b';g.fillRect(0,0,w,h);
  g.strokeStyle=awake?'#58cfff':'#244b60';g.lineWidth=4;g.strokeRect(8,8,w-16,h-16);
- g.textAlign='left';g.fillStyle=awake?'#bcefff':'#5a8297';g.font='bold 30px system-ui';g.fillText(universalDeck.visible?'ASTRALIS / WORLD':'ASTRALIS / SCIENCE',28,48,550);
+ g.textAlign='left';g.fillStyle=awake?'#bcefff':'#5a8297';g.font='bold 30px system-ui';g.fillText(s.worldMode?'ASTRALIS / WORLD':'ASTRALIS / SCIENCE',28,48,550);
  g.fillStyle='#0a243b';g.fillRect(594,18,148,64);g.strokeStyle='#42baff';g.lineWidth=2;g.strokeRect(594,18,148,64);g.textAlign='center';g.fillStyle='#80dcff';g.font='bold 38px system-ui';g.fillText(s.id,668,63);g.textAlign='left';g.fillStyle=awake?'#bcefff':'#5a8297';
  g.font='21px system-ui';g.fillText(awake?'SENSOR ARRAY ONLINE':'STANDBY • APPROACH TO WAKE',28,80);
  const cx=174,cy=222;
@@ -2478,11 +2454,10 @@ function scienceAction(action){
  const beamEye=new T.Vector3();
  function updateTransporter(t){
    const world=activeWorld()?.id||'dock';
-   transporter.visible=world==='dock'||universalDeck.visible;
+   transporter.visible=sanctuary.visible;
    if(!transporter.visible){beamFrom=null;onTransportPad=false;return;}
-   const atDock=world==='dock';
-   transporter.position.set(atDock?2.8:universalDeck.position.x,0,atDock?17:universalDeck.position.z-3.35);
-   transporter.rotation.y=atDock?Math.PI:0;
+   transporter.position.set(2.8,0,17);
+   transporter.rotation.y=Math.PI;
    currentView().getWorldPosition(beamEye);
    const near=Math.hypot(beamEye.x-transporter.position.x,beamEye.z-transporter.position.z)<1.48;
    const orbitAngle=t*.32;
@@ -2838,7 +2813,10 @@ let walkTime=0,turnReady=true,returnPressed=false;
 const walkEye=new T.Vector3(),walkDir=new T.Vector3(),walkRight=new T.Vector3(),walkDelta=new T.Vector3();
 function canWalk(x,z){
  if(nativeWorld?.world.id==="emerald")return shipWalkable(x,z);
- if(activeWorld()&&worldDeckWalkable(x,z))return true;
+ if(activeWorld()){
+  if(airlockDoors.some(d=>Math.abs(z-d.z)<.22&&Math.abs(x)<1.65))return shipWalkable(x,z);
+  if(shipWalkable(x,z))return true;
+ }
  if(onToon)return Math.abs(x)<(toonLevel===2?4.3:15)&&z>-15&&z<15;
  if(nativeWorld)return nativeWorld.canWalk(x,z);
  return shipWalkable(x,z);
