@@ -615,6 +615,10 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       const foot=new T.Vector3(Math.sin(angle)*radius,0,2+Math.cos(angle)*radius);
       const crown=foot.clone().add(new T.Vector3(.6,5+tree%3,-.4));
       limb(foot,crown,.48);
+      for(let n=0;n<6;n++){
+        const a=angle+n*1.047,anchor=foot.clone().add(new T.Vector3(1.9*Math.cos(a),.03,1.9*Math.sin(a)));
+        limb(anchor,foot.clone().lerp(crown,.24+.035*(n%3)),.20);
+      }
       for(let j=0;j<7;j++){
         const a=angle+j*2.4;
         const fork=crown.clone().add(new T.Vector3(2*Math.sin(a),.4+j%3,2*Math.cos(a)));
@@ -664,53 +668,85 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       p.scale.set(.16,.5+.55*(i%13)/13,1);
     });
     breeze(grass,.48);
-    motions.push({parent,tick:t=>{wind.value=t;}});
-    const animals = [['deer',1.6],['elephant',3.2],['dog',1],['monkey',1],['bull',2],['peacock',1.35],['mouse',.45],['serpent',.7],['turtle',.65],['hare',.75]];
-    animals.forEach(([animal,height],index)=>{
-      const columns=['deer','elephant','dog'].includes(animal)?4:2;
-      const angle=index*Math.PI*2/animals.length;
-      const onDeck=['peacock','hare','dog'].includes(animal);
-      const radius=onDeck?4.2:11;
-      const pace={elephant:15,turtle:9,mouse:32,hare:55,peacock:16,dog:36};
-      const mat=new T.SpriteMaterial({transparent:true,alphaTest:.04});
-      const sprite=new T.Sprite(mat);sprite.visible=false;parent.add(sprite);
-      mat.map=texture('/assets/emerald-wisdom/'+animal+'-poses-v'+(columns===4?'2':'1')+'.webp',tex=>{
-        tex.repeat.set(1/columns,.5);tex.offset.set(0,.5);
-        sprite.scale.set(height*tex.image.width*2/(columns*tex.image.height),height,1);
-        mat.needsUpdate=true;sprite.visible=true;
-      });
-      sprite.position.set(11*Math.sin(angle),height/2,2-12*Math.cos(angle));
-      motions.push({parent,tick:t=>{
-        if(!sprite.visible)return;
-        if(wildlifeCall && ['peacock','dog','monkey'].includes(animal)){
-          const interval=animal==='dog'?37:animal==='monkey'?29:23;
-          const cycle=Math.floor((t+index*2)/interval);
-          if(sprite.userData.callCycle!==undefined && cycle!==sprite.userData.callCycle)wildlifeCall(animal,sprite.position);
-          sprite.userData.callCycle=cycle;
-        }
-        const life=emeraldFrame?.contentWindow?.EmeraldAnimalLife;
-        if(life){
-          const mind=sprite.userData.mind??=life.createMind({kind:animal,seed:3817+index*1907,x:.5,y:.75,min:.36,max:.64,speed:pace[animal]||26,dir:1});
-          const motion=mind.sample(t-(sprite.userData.start??=t));
-          const offset=(motion.x-.5)*24,frame=life.frameAt(animal,motion,columns*2);
-          const stride=motion.gait%1;
-          const hop=animal==='hare'?.34:animal==='monkey'?.18:0;
-          const lift=motion.action==='walk'?hop*4*stride*(1-stride)*motion.weight:0;
-          sprite.position.y=height/2+lift;
-          sprite.position.x=radius*Math.sin(angle)+Math.cos(angle)*offset;
-          sprite.position.z=2-(radius+1)*Math.cos(angle)+Math.sin(angle)*offset;
-          mat.map.repeat.x=motion.dir/columns;
-          mat.map.offset.set((frame%columns+(motion.dir<0?1:0))/columns,(1-Math.floor(frame/columns))*.5);
-          return;
-        }
-        const phase=t*.45+index;
-        sprite.position.x=11*Math.sin(angle)+Math.cos(angle)*Math.sin(phase)*.85;
-        sprite.position.z=2-12*Math.cos(angle)+Math.sin(angle)*Math.sin(phase)*.85;
-        mat.map.offset.x=Math.floor(t*2+index)%columns/columns;
-      }});
+    const litter=instances(parent,new T.ShapeGeometry(blade,2),material(0xffffff,{side:T.DoubleSide}),1900,(p,i)=>{
+      const a=i*2.399963,r=10+24*Math.sqrt((i*.618034)%1),x=r*Math.sin(a),z=2+r*Math.cos(a);
+      const edge=Math.min(1,Math.max(0,(Math.abs(x)-4)/7));
+      p.position.set(x,-.025+edge*.09*(Math.sin(x*.7+z*.28)+.5*Math.cos(z*.8)),z);
+      p.rotation.set(-1.5,0,a);p.scale.setScalar(.25+.4*(i%11)/11);
     });
-    readingStand(parent,-8.5,-4,'The Banyan Deer','In the Buddhist Banyan Deer story, the deer king offers his life for a doe from another herd.');
-    readingStand(parent,8.5,-4,'Equal Vision','Bhagavad Gita 5.18 names the elephant in a teaching on seeing beyond outward differences.');
+    for(let i=0;i<litter.count;i++)litter.setColorAt(i,shade.setHSL(.08+.02*Math.sin(i),.35,.18+.07*Math.cos(i)));
+
+    motions.push({parent,tick:t=>{wind.value=t;}});
+    // Shared geometry lets each animal present a solid silhouette from every angle.
+    const sphere=new T.SphereGeometry(1,12,8), parts=[], actors=[];
+    const shape=(group,x,y,z,w,h,d,color,tilt=0)=>{
+      const piece=new T.Object3D();group.add(piece);piece.position.set(x,y,z);
+      piece.scale.set(w,h,d);piece.rotation.z=tilt;parts.push({piece,color});return piece;
+    };
+    const species=[
+      ['deer',1.15,0x9a6844],['elephant',2.45,0x847d77],['dog',.73,0xa86c42],
+      ['monkey',.67,0x92724e],['bull',1.54,0x53443b],['peacock',.85,0x19767c],
+      ['mouse',.23,0x88776c],['serpent',.49,0x697749],['turtle',.46,0x717146],['hare',.48,0xb09a7c]
+    ];
+    species.forEach(([kind,size,color],i)=>{
+      const root=new T.Group();parent.add(root);root.scale.setScalar(size);
+      const legs=[],spine=[],extras=[];
+      const low=kind==='turtle',bird=kind==='peacock',snake=kind==='serpent',elephant=kind==='elephant';
+      const hip=low?.23:bird?.67:.71, belly=low?.32:bird?.77:.88;
+      if(snake){
+        for(let j=0;j<20;j++)spine.push(shape(root,1.1-j*.12,.16,0,.16,.105-j*.003,.12-j*.003,color));
+      }else{
+        shape(root,0,belly,0,low?.83:.74,low?.34:.4,low?.5:.34,color);
+        if(low)shape(root,-.05,.42,0,.74,.33,.48,0x484d32);
+        const face=bird?1.28:low?.34:1.15;
+        shape(root,.64,face,0,elephant?.36:.28,.28,elephant?.33:.22,color);
+        if(bird)shape(root,.48,1.05,0,.14,.34,.14,color);
+        shape(root,.88,face-.07,0,bird?.19:.22,bird?.06:.14,.14,bird?0xae9353:color);
+        for(const side of [-1,1]){
+          shape(root,.79,face+.055,side*(elephant?.28:.18),.038,.04,.035,0x211d18);
+          if(!low&&!bird)shape(root,.57,face+(kind==='hare'?.38:.17),side*.22,
+            elephant?.27:.09,kind==='hare'?.34:elephant?.31:.16,elephant?.09:.07,color,.14);
+          if(kind==='bull'||kind==='deer')shape(root,.59,face+.31,side*.22,.045,.22,.045,0xb4a385,-.28);
+          if(elephant)shape(root,.96,.91,side*.17,.23,.05,.05,0xe6d6ac,.16);
+        }
+        if(elephant)for(let j=0;j<7;j++)extras.push(shape(root,.94+.012*j,1.08-j*.105,0,.14-j*.01,.13,.13-j*.009,color));
+        if(bird)for(let j=-4;j<=4;j++)shape(root,-.81,.82,j*.067,.69,.075,.09,j%2?0x23775b:0x386e7b,-.18);
+        if(['mouse','monkey','dog','bull','deer'].includes(kind))shape(root,-.76,.87,0,kind==='mouse'?.55:.34,.065,.07,color,kind==='monkey'?-.8:.35);
+        for(const x of bird?[0]:[-.44,.45])for(const side of [-1,1]){
+          const joint=new T.Group();root.add(joint);joint.position.set(x,hip,side*(bird?.12:.22));
+          const width=elephant?.14:low?.09:bird?.037:.075;
+          shape(joint,0,-hip*.45,0,width,hip*.54,width,color);
+          shape(joint,.065,-hip+.065,0,width*1.5,.068,width,low?color:0x584d43);
+          legs.push({joint,phase:(x>0)!==(side>0)?Math.PI:0});
+        }
+      }
+      actors.push({root,legs,spine,extras,kind,size,index:i});
+    });
+    const bodies=new T.InstancedMesh(sphere,material(0xffffff),parts.length);
+    bodies.frustumCulled=false;bodies.instanceMatrix.setUsage(T.DynamicDrawUsage);parent.add(bodies);
+    parts.forEach(({color},i)=>bodies.setColorAt(i,new T.Color(color)));
+    const relative=new T.Matrix4(),matrix=new T.Matrix4();
+    function poseWildlife(t){
+      parent.updateWorldMatrix(true,false);relative.copy(parent.matrixWorld).invert();
+      for(const actor of actors){
+        const {root,index,kind,legs,spine,extras}=actor;
+        const deck=['dog','hare','peacock'].includes(kind),r=deck?3.7:11+index%3;
+        const speed=kind==='turtle'?.024:kind==='elephant'?.032:.089;
+        const angle=index*.628+t*speed+.15*Math.sin(t*speed*2+index);
+        const stride=t*speed*r*(kind==='elephant'?2.2:6)/actor.size+index;
+        root.position.set(r*Math.sin(angle),kind==='hare'?.23*Math.max(0,Math.sin(stride)):0,2-r*Math.cos(angle));
+        root.rotation.y=-angle;
+        for(const {joint,phase} of legs)joint.rotation.z=.32*Math.sin(stride+phase);
+        spine.forEach((part,j)=>part.position.z=.24*Math.sin(stride-j*.37));
+        extras.forEach((part,j)=>part.position.z=.14*(j/6)*Math.sin(stride*.55-j*.12));
+        const cycle=Math.floor((t+index*2)/(kind==='dog'?37:29));
+        if(wildlifeCall&&['dog','monkey','peacock'].includes(kind)&&actor.cycle!==undefined&&cycle!==actor.cycle)wildlifeCall(kind,root.position);
+        actor.cycle=cycle;root.updateWorldMatrix(false,true);
+      }
+      parts.forEach(({piece},i)=>bodies.setMatrixAt(i,matrix.multiplyMatrices(relative,piece.matrixWorld)));
+      bodies.instanceMatrix.needsUpdate=true;
+    }
+    poseWildlife(0);motions.push({parent,tick:poseWildlife});
   }
   function buildArchive(parent) {
     sky(parent,0x060a21,0x34335f);
