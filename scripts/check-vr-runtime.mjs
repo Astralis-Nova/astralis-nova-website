@@ -76,7 +76,7 @@ class GLTFLoader {
  }
 }
 const T={...Three,WebGLRenderer:Renderer,TextureLoader:Loader};
-const context=vm.createContext({T,scottyClips,scottyLines,VRButton:{createButton:()=>new Element('button')},...registry,...controls,...space,...toon,...roadster,createSpatialWorld,GLTFLoader,
+const context=vm.createContext({navigator:{userAgent:"Holodeck regression browser"},T,scottyClips,scottyLines,VRButton:{createButton:()=>new Element('button')},...registry,...controls,...space,...toon,...roadster,createSpatialWorld,GLTFLoader,
   document,testHead,testXRFrame,window:{addEventListener(){}},location:{search:'',assign(){}},innerWidth:1200,innerHeight:800,devicePixelRatio:1,
   performance:{now:()=>clock},URLSearchParams,console,addEventListener(){},setInterval(){},setTimeout(){},clearTimeout(){},
   fetch:async()=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(new URL('holodeck-scene.json',root),'utf8'))})
