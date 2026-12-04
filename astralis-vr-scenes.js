@@ -87,7 +87,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       colors.push(value,value,value);
     }
     geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
-    mesh(parent,geo,material(color,{vertexColors:true}));
+    return mesh(parent,geo,material(color,{vertexColors:true}));
   }
   function mountains(parent,color) {
     instances(parent,new T.IcosahedronGeometry(1,2),material(color),24,(p,i)=>{
@@ -607,13 +607,24 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       let last=-1;motions.push({parent,tick:t=>{if(t-last>.25){map.needsUpdate=true;last=t;}}});
     };
     emeraldFrame.src=world.path+'#emeraldSky';document.body.prepend(emeraldFrame);
-    sky(parent,0x669491,0xffe6ad);ground(parent,0x705d42,.09);
+    sky(parent,0x669491,0xffe6ad);const soil=ground(parent,0x705d42,.09);
+    function forestSurface(mat,asset,repeatX,repeatY){
+      fetch('https://api.polyhaven.com/files/'+asset).then(response=>response.json()).then(files=>{
+        const url=files.diffuse?.['1k']?.jpg?.url;
+        if(disposed||!url)return;
+        texture(url,map=>{
+          map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(repeatX,repeatY);
+          mat.color.setHex(0xffffff);mat.map=map;mat.needsUpdate=true;
+        });
+      }).catch(()=>{});
+    }
+    forestSurface(soil.material,'forrest_ground_01',48,48);
     const limbs=[],leaves=[];
     function limb(start,end,radius){limbs.push({start,end,radius});}
     for(let tree=0;tree<12;tree++){
-      const angle=tree*2.39996,radius=22+tree%4*3;
+      const angle=tree*2.39996,radius=15+tree%4*4.6;
       const foot=new T.Vector3(Math.sin(angle)*radius,0,2+Math.cos(angle)*radius);
-      const crown=foot.clone().add(new T.Vector3(.6,5+tree%3,-.4));
+      const crown=foot.clone().add(new T.Vector3(1.2*Math.sin(angle),5+tree%5,-1.1*Math.cos(angle)));
       limb(foot,crown,.48);
       for(let n=0;n<6;n++){
         const a=angle+n*1.047,anchor=foot.clone().add(new T.Vector3(1.9*Math.cos(a),.03,1.9*Math.sin(a)));
@@ -632,7 +643,8 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       }
     }
     const up=new T.Vector3(0,1,0);
-    instances(parent,new T.CylinderGeometry(.66,1,1,8),material(0x655441),limbs.length,(p,i)=>{
+    const bark=material(0x655441);forestSurface(bark,'chinese_hackberry_bark',1,2);
+    instances(parent,new T.CylinderGeometry(.66,1,1,9),bark,limbs.length,(p,i)=>{
       const {start,end,radius}=limbs[i],axis=end.clone().sub(start);
       p.position.copy(start).lerp(end,.5);p.scale.set(radius,axis.length(),radius);p.quaternion.setFromUnitVectors(up,axis.normalize());
     });
@@ -683,6 +695,20 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       const piece=new T.Object3D();group.add(piece);piece.position.set(x,y,z);
       piece.scale.set(w,h,d);piece.rotation.z=tilt;parts.push({piece,color});return piece;
     };
+    function contour(group,sections,color){
+      const vertices=[],indices=[],sides=14;
+      sections.forEach(([x,y,width,height],i)=>{
+        const before=sections[Math.max(0,i-1)],after=sections[Math.min(sections.length-1,i+1)];
+        const dx=after[0]-before[0],dy=after[1]-before[1],length=Math.hypot(dx,dy)||1;
+        for(let j=0;j<sides;j++){
+          const theta=2*Math.PI*j/sides,lift=height*Math.cos(theta);
+          vertices.push(x-dy/length*lift,y+dx/length*lift,width*Math.sin(theta));
+          if(i){const b=i*sides+j,c=i*sides+(j+1)%sides;indices.push(b-sides,c-sides,b,c-sides,c,b);}
+        }
+      });
+      const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      geom.setIndex(indices);geom.computeVertexNormals();return mesh(group,geom,material(color,{side:T.DoubleSide}));
+    }
     const species=[
       ['deer',1.15,0x9a6844],['elephant',2.45,0x847d77],['dog',.73,0xa86c42],
       ['monkey',.67,0x92724e],['bull',1.54,0x53443b],['peacock',.85,0x19767c],
@@ -694,14 +720,26 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       const low=kind==='turtle',bird=kind==='peacock',snake=kind==='serpent',elephant=kind==='elephant';
       const hip=low?.23:bird?.67:.71, belly=low?.32:bird?.77:.88;
       if(snake){
-        for(let j=0;j<20;j++)spine.push(shape(root,1.1-j*.12,.16,0,.16,.105-j*.003,.12-j*.003,color));
+        const sections=Array.from({length:29},(_,j)=>{
+          const u=j/28,r=j===28?.006:j<4?[.025,.14,.15,.085][j]:.13*(1-u)**.65;
+          return [1.15-u*2.5,.14,r,r*.8];
+        });
+        const snakeMesh=contour(root,sections,color);
+        spine.push(snakeMesh);snakeMesh.userData.rest=snakeMesh.geometry.attributes.position.array.slice();
       }else{
-        shape(root,0,belly,0,low?.83:.74,low?.34:.4,low?.5:.34,color);
-        if(low)shape(root,-.05,.42,0,.74,.33,.48,0x484d32);
-        const face=bird?1.28:low?.34:1.15;
-        shape(root,.64,face,0,elephant?.36:.28,.28,elephant?.33:.22,color);
-        if(bird)shape(root,.48,1.05,0,.14,.34,.14,color);
-        shape(root,.88,face-.07,0,bird?.19:.22,bird?.06:.14,.14,bird?0xae9353:color);
+        const face=bird?1.28:low?.34:kind==='deer'?1.44:1.15;
+        const girth=low?.47:elephant?.43:kind==='deer'?.23:bird?.24:.30;
+        const depth=low?.21:elephant?.47:kind==='bull'?.44:bird?.24:.30;
+        const neck=bird?.095:kind==='deer'?.12:girth*.64;
+        const nose=bird?.045:elephant?.16:low?.085:.10;
+        contour(root,[
+          [-.83,belly,.008,.015],[-.68,belly,girth*.8,depth*.83],[-.47,belly,girth,depth],
+          [-.10,belly+.03,girth*.86,depth*.85],[.26,belly+.015,girth,depth*1.04],
+          [.46,belly+.09,girth*.78,depth*.86],[.54,(belly+face)/2+.045,neck,neck*1.15],
+          [.61,face,neck*1.10,neck*1.20],[.75,face+.015,elephant?.27:neck,elephant?.25:neck],
+          [.93,face-.045,nose,nose*.82],[bird?1.18:1.04,face-.065,.007,.012]
+        ],color);
+        if(low)contour(root,[[-.82,.39,.01,.015],[-.58,.46,.38,.22],[-.15,.51,.48,.27],[.29,.48,.42,.24],[.56,.40,.23,.14],[.65,.38,.01,.01]],0x484d32);
         for(const side of [-1,1]){
           shape(root,.79,face+.055,side*(elephant?.28:.18),.038,.04,.035,0x211d18);
           if(!low&&!bird)shape(root,.57,face+(kind==='hare'?.38:.17),side*.22,
@@ -709,13 +747,14 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
           if(kind==='bull'||kind==='deer')shape(root,.59,face+.31,side*.22,.045,.22,.045,0xb4a385,-.28);
           if(elephant)shape(root,.96,.91,side*.17,.23,.05,.05,0xe6d6ac,.16);
         }
-        if(elephant)for(let j=0;j<7;j++)extras.push(shape(root,.94+.012*j,1.08-j*.105,0,.14-j*.01,.13,.13-j*.009,color));
+        if(elephant)extras.push(contour(root,[[.90,1.13,.17,.18],[.99,.96,.14,.15],[1.02,.72,.115,.12],[1.04,.48,.092,.095],[1.13,.30,.074,.075],[1.23,.31,.057,.06],[1.27,.36,.035,.04]],color));
         if(bird)for(let j=-4;j<=4;j++)shape(root,-.81,.82,j*.067,.69,.075,.09,j%2?0x23775b:0x386e7b,-.18);
         if(['mouse','monkey','dog','bull','deer'].includes(kind))shape(root,-.76,.87,0,kind==='mouse'?.55:.34,.065,.07,color,kind==='monkey'?-.8:.35);
         for(const x of bird?[0]:[-.44,.45])for(const side of [-1,1]){
           const joint=new T.Group();root.add(joint);joint.position.set(x,hip,side*(bird?.12:.22));
           const width=elephant?.14:low?.09:bird?.037:.075;
-          shape(joint,0,-hip*.45,0,width,hip*.54,width,color);
+          const knee=x<0?-.09:.035;
+          contour(joint,[[0,.07,.025,.025],[0,-.03,width*1.45,width*1.45],[knee,-hip*.46,width*.9,width],[knee-.025,-hip*.72,width*.62,width*.68],[.035,-hip+.07,width*.78,width*.8],[.08,-hip+.035,.025,.026]],color);
           shape(joint,.065,-hip+.065,0,width*1.5,.068,width,low?color:0x584d43);
           legs.push({joint,phase:(x>0)!==(side>0)?Math.PI:0});
         }
@@ -737,8 +776,12 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         root.position.set(r*Math.sin(angle),kind==='hare'?.23*Math.max(0,Math.sin(stride)):0,2-r*Math.cos(angle));
         root.rotation.y=-angle;
         for(const {joint,phase} of legs)joint.rotation.z=.32*Math.sin(stride+phase);
-        spine.forEach((part,j)=>part.position.z=.24*Math.sin(stride-j*.37));
-        extras.forEach((part,j)=>part.position.z=.14*(j/6)*Math.sin(stride*.55-j*.12));
+        for(const part of spine){
+          const pos=part.geometry.attributes.position,rest=part.userData.rest;
+          for(let j=0;j<pos.count;j++)pos.setZ(j,rest[j*3+2]+.23*Math.sin(stride+rest[j*3]*3));
+          pos.needsUpdate=true;
+        }
+        extras.forEach(part=>part.rotation.x=.10*Math.sin(stride*.55));
         const cycle=Math.floor((t+index*2)/(kind==='dog'?37:29));
         if(wildlifeCall&&['dog','monkey','peacock'].includes(kind)&&actor.cycle!==undefined&&cycle!==actor.cycle)wildlifeCall(kind,root.position);
         actor.cycle=cycle;root.updateWorldMatrix(false,true);
