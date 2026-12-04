@@ -592,17 +592,19 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     emeraldFrame=document.createElement('iframe');
     emeraldFrame.title='Emerald Wisdom sky animation';
     emeraldFrame.tabIndex=-1;emeraldFrame.setAttribute('aria-hidden','true');
-    emeraldFrame.style.cssText='position:fixed;inset:0;width:800px;height:480px;pointer-events:none;z-index:-2;border:0';
+    emeraldFrame.style.cssText='position:fixed;inset:0;width:512px;height:320px;pointer-events:none;z-index:-2;border:0';
     emeraldFrame.onload=()=>{
       if(disposed)return;
       const doc=emeraldFrame.contentDocument,canvas=doc.getElementById('emeraldSkyCanvas');
       if(!canvas)return;
+      const groveToggle=doc.getElementById('motionToggle');
+      if(groveToggle?.getAttribute('aria-pressed')==='false')groveToggle.click();
       doc.getElementById('emeraldSky').scrollIntoView();
       doc.querySelector('button[data-sky-mode="night"]')?.click();
       const map=new T.CanvasTexture(canvas);textures.add(map);map.colorSpace=T.SRGBColorSpace;
       map.generateMipmaps=false;map.minFilter=T.LinearFilter;map.wrapS=T.MirroredRepeatWrapping;map.repeat.x=4;
       mesh(parent,new T.SphereGeometry(80,64,28,0,Math.PI*2,0,Math.PI/2),new T.MeshBasicMaterial({map,side:T.BackSide,fog:false}),0,0,2);
-      let last=-1;motions.push({parent,tick:t=>{if(t-last>.1){map.needsUpdate=true;last=t;}}});
+      let last=-1;motions.push({parent,tick:t=>{if(t-last>.25){map.needsUpdate=true;last=t;}}});
     };
     emeraldFrame.src=world.path+'#emeraldSky';document.body.prepend(emeraldFrame);
     sky(parent,0x669491,0xffe6ad);ground(parent,0x705d42,.09);
@@ -619,8 +621,8 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         const tip=fork.clone().add(new T.Vector3(1.7*Math.sin(a+.4),1,1.7*Math.cos(a+.4)));
         limb(crown,fork,.21);limb(fork,tip,.11);
         const root=fork.clone();root.y=j%3===0?0:1+j%4;limb(root,fork,.05);
-        for(let n=0;n<85;n++){
-          const b=n*2.4+a,d=2*Math.sqrt(n/85);
+        for(let n=0;n<44;n++){
+          const b=n*2.4+a,d=2*Math.sqrt(n/44);
           leaves.push([tip.x+d*Math.cos(b),tip.y+.6*Math.cos(n*1.7)-.3*d,tip.z+d*Math.sin(b),b]);
         }
       }
@@ -656,7 +658,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       batch.material.customProgramCacheKey=()=>'grove-wind-'+strength;
     }
     breeze(foliage,.28);
-    const grass=instances(parent,new T.ShapeGeometry(blade,2),material(0x647742,{side:T.DoubleSide}),7500,(p,i)=>{
+    const grass=instances(parent,new T.ShapeGeometry(blade,2),material(0x647742,{side:T.DoubleSide}),3200,(p,i)=>{
       const a=i*2.399963,r=10+23*Math.sqrt((i*.618034)%1);
       p.position.set(r*Math.sin(a),-.08,2+r*Math.cos(a));p.rotation.y=a;
       p.scale.set(.16,.5+.55*(i%13)/13,1);
