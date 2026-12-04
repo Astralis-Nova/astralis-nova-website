@@ -590,17 +590,28 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
   function buildGrove(parent) {
     sky(parent,0x669491,0xffe6ad);ground(parent,0x557b48);trees(parent);flowers(parent);
     projectedScenery(parent,world.regions[0].art);
-    for(const [animal,x,height] of [['deer',-2.8,1.4],['elephant',2.8,2.5]]){
+    const animals = [['deer',1.6],['elephant',3.2],['dog',1],['monkey',1],['bull',2],['peacock',1.35],['mouse',.45],['serpent',.7],['turtle',.65],['hare',.75]];
+    animals.forEach(([animal,height],index)=>{
+      const columns=['deer','elephant','dog'].includes(animal)?4:2;
+      const angle=index*Math.PI*2/animals.length;
       const mat=new T.SpriteMaterial({transparent:true,alphaTest:.04});
       const sprite=new T.Sprite(mat);sprite.visible=false;parent.add(sprite);
-      mat.map=texture('/assets/emerald-wisdom/'+animal+'-poses-v2.webp',tex=>{
-        tex.repeat.set(.25,.5);tex.offset.set(0,.5);sprite.scale.set(height*tex.image.width/(2*tex.image.height),height,1);
+      mat.map=texture('/assets/emerald-wisdom/'+animal+'-poses-v'+(columns===4?'2':'1')+'.webp',tex=>{
+        tex.repeat.set(1/columns,.5);tex.offset.set(0,.5);
+        sprite.scale.set(height*tex.image.width*2/(columns*tex.image.height),height,1);
         mat.needsUpdate=true;sprite.visible=true;
       });
-      sprite.position.set(x,height/2,-2.5);
-    }
-    readingStand(parent,-2.8,0,'The Banyan Deer','In the Buddhist Banyan Deer story, the deer king offers his life for a doe from another herd.');
-    readingStand(parent,2.8,0,'Equal Vision','Bhagavad Gita 5.18 names the elephant in a teaching on seeing beyond outward differences.');
+      sprite.position.set(11*Math.sin(angle),height/2,2-12*Math.cos(angle));
+      motions.push({parent,tick:t=>{
+        if(!sprite.visible)return;
+        const phase=t*.45+index;
+        sprite.position.x=11*Math.sin(angle)+Math.cos(angle)*Math.sin(phase)*.85;
+        sprite.position.z=2-12*Math.cos(angle)+Math.sin(angle)*Math.sin(phase)*.85;
+        mat.map.offset.x=Math.floor(t*2+index)%columns/columns;
+      }});
+    });
+    readingStand(parent,-8.5,-4,'The Banyan Deer','In the Buddhist Banyan Deer story, the deer king offers his life for a doe from another herd.');
+    readingStand(parent,8.5,-4,'Equal Vision','Bhagavad Gita 5.18 names the elephant in a teaching on seeing beyond outward differences.');
   }
   function buildArchive(parent) {
     sky(parent,0x060a21,0x34335f);
