@@ -605,7 +605,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
       let last=-1;motions.push({parent,tick:t=>{if(t-last>.1){map.needsUpdate=true;last=t;}}});
     };
     emeraldFrame.src=world.path+'#emeraldSky';document.body.prepend(emeraldFrame);
-    sky(parent,0x669491,0xffe6ad);ground(parent,0x557b48);trees(parent);flowers(parent);
+    sky(parent,0x669491,0xffe6ad);ground(parent,0x557b48);flowers(parent);
     const groveMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,fog:false});
     const grove=mesh(parent,new T.CylinderGeometry(39,39,33,96,1,true),groveMaterial,0,11,2);
     grove.visible=false;
