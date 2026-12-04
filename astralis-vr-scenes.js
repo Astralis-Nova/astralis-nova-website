@@ -589,7 +589,16 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
   }
   function buildGrove(parent) {
     sky(parent,0x669491,0xffe6ad);ground(parent,0x557b48);trees(parent);flowers(parent);
-    projectedScenery(parent,world.regions[0].art);
+    const groveMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,fog:false});
+    const grove=mesh(parent,new T.CylinderGeometry(39,39,33,96,1,true),groveMaterial,0,11,2);
+    grove.visible=false;
+    groveMaterial.map=texture(world.regions[0].art,tex=>{
+      tex.wrapS=T.MirroredRepeatWrapping;
+      tex.repeat.set(4,1);
+      tex.needsUpdate=true;
+      groveMaterial.needsUpdate=true;
+      grove.visible=true;
+    });
     const animals = [['deer',1.6],['elephant',3.2],['dog',1],['monkey',1],['bull',2],['peacock',1.35],['mouse',.45],['serpent',.7],['turtle',.65],['hare',.75]];
     animals.forEach(([animal,height],index)=>{
       const columns=['deer','elephant','dog'].includes(animal)?4:2;
