@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.80</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.81</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
 // Keep the original Edinburgh greetings available while the full set renders.
 scottyClips.set(scottyLines.help, '/audio/scotty/line-3.wav');
 scottyClips.set(scottyLines.hello, '/audio/scotty/line-0.wav');
@@ -11,7 +11,7 @@ import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.66';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.65';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.65';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.81';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -664,6 +664,15 @@ function configureWorldDeck(id=null,index=0){
   for(const [st,pose] of bridgeStationPoses){sanctuary.add(st.g);st.g.position.copy(pose.position);st.g.rotation.copy(pose.rotation);st.role=pose.role;drawScienceStation(st,0,false);st.awake=false;st.last=-1;}
   bridgeStationPoses.clear();universalDeck.visible=false;worldStation=null;return;
  }
+ if(id==='emerald'){
+  sanctuary.visible=true;
+  universalDeck.visible=false;
+  scienceStations.forEach((st,i)=>{
+   if(!bridgeStationPoses.has(st))bridgeStationPoses.set(st,{position:st.g.position.clone(),rotation:st.g.rotation.clone(),role:st.role});
+   st.role=worldStationCatalog.emerald[i][0];st.awake=false;st.last=-1;drawScienceStation(st,0,false);
+  });
+  return;
+ }
  const center=deckCenter(id,index);universalDeck.position.set(center[0],0,center[1]);universalDeck.visible=true;
  const catalog=worldStationCatalog[id];
  scienceStations.forEach((st,i)=>{
@@ -675,11 +684,12 @@ function configureWorldDeck(id=null,index=0){
  universalDeck.updateMatrixWorld(true);
 }
 function worldDeckWalkable(x,z){
+ if(nativeWorld?.world.id==='emerald')return (x/7)**2+((z-2)/8)**2<1;
  if(!universalDeck.visible)return false;
  const dx=(x-universalDeck.position.x)/4.02,dz=(z-universalDeck.position.z)/4.6;
  return dx*dx+dz*dz<1;
 }
-function worldDeckSpawn(){return [universalDeck.position.x,0,universalDeck.position.z+1.35];}
+function worldDeckSpawn(){if(nativeWorld?.world.id==='emerald')return [0,0,5];return [universalDeck.position.x,0,universalDeck.position.z+1.35];}
 // Compact, decorative operator seats. Parent to the console so layout edits carry the seat along.
 function createScienceChair(parent,operatorSide){
  const chair=new T.Group();chair.name='Starship operator chair';chair.position.set(0,0,operatorSide*.98);chair.rotation.y=operatorSide===1?0:Math.PI;parent.add(chair);
