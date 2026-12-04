@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.82</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.83</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
 // Keep the original Edinburgh greetings available while the full set renders.
 scottyClips.set(scottyLines.help, '/audio/scotty/line-3.wav');
 scottyClips.set(scottyLines.hello, '/audio/scotty/line-0.wav');
@@ -11,7 +11,7 @@ import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.66';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.65';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.82';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.83';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -520,84 +520,299 @@ const worldStationCatalog={
  ],
  "emerald": [
   [
-   "Living Grove",
-   [
-    "The grove",
-    "Visit the forest and its animals.",
-    0
-   ],
-   [
-    "Banyan deer",
-    "Read the original teaching.",
-    "#banyan"
-   ]
+    "Living Grove",
+    [
+      "The grove",
+      "Visit the forest and its animals.",
+      0
+    ],
+    [
+      "Banyan deer",
+      "Read the original teaching.",
+      "#banyan"
+    ]
   ],
   [
-   "Hindu Wisdom",
-   [
-    "Nachiketas",
-    "Explore the original story.",
-    "#nachiketas"
-   ],
-   [
-    "Karma",
-    "Explore the original discussion.",
-    "#karma"
-   ]
+    "Hindu Wisdom",
+    [
+      "Nachiketas",
+      "Explore the original story.",
+      "#nachiketas"
+    ],
+    [
+      "Karma",
+      "Explore the original discussion.",
+      "#karma"
+    ],
+    [
+      "The salt you cannot see",
+      "Chandogya Upanishad 6.13.1–3",
+      "#salt"
+    ],
+    [
+      "A forest inside a tiny seed",
+      "Chandogya Upanishad 6.12.1–3",
+      "#banyan"
+    ],
+    [
+      "Do the work. Loosen the grip.",
+      "Bhagavad Gita 2.47",
+      "#action"
+    ],
+    [
+      "Who really knows how it began?",
+      "Rigveda 10.129 · Nasadiya Sukta",
+      "#origins"
+    ],
+    [
+      "What is the universe woven on?",
+      "Brihadaranyaka Upanishad 3.8",
+      "#gargi"
+    ],
+    [
+      "Two birds in one tree",
+      "Mundaka Upanishad 3.1.1–2",
+      "#two-birds"
+    ],
+    [
+      "A cow, an elephant, and a dog",
+      "Bhagavad Gita 5.18",
+      "#animal-vision"
+    ],
+    [
+      "Heaven can wait for a faithful friend",
+      "Mahabharata · Book 17, Section III",
+      "#faithful-dog"
+    ],
+    [
+      "Where does life come from?",
+      "Taittiriya Upanishad 3.1",
+      "#source-of-life"
+    ],
+    [
+      "All beings in the Self",
+      "Isha Upanishad 6–7",
+      "#self-in-all"
+    ],
+    [
+      "A divine presence throughout existence",
+      "Bhagavad Gita 9.4–5",
+      "#divine-universe"
+    ],
+    [
+      "The universe within a divine form",
+      "Bhagavad Gita 11.13 · read in chapter 11",
+      "#cosmic-form"
+    ],
+    [
+      "A gift with no repayment attached",
+      "Bhagavad Gita 17.20",
+      "#giving-freely"
+    ],
+    [
+      "Where does space come from?",
+      "Taittiriya Upanishad 2.1 · Brahmananda Valli",
+      "#space-origin"
+    ],
+    [
+      "A day beyond human lifetimes",
+      "Bhagavad Gita 8.17–18",
+      "#cosmic-day"
+    ]
   ],
   [
-   "Buddhist Wisdom",
-   [
-    "The arrow",
-    "Read the original teaching.",
-    "#arrow"
-   ],
-   [
-    "The Kalamas",
-    "Explore the original teaching.",
-    "#kalamas"
-   ]
+    "Buddhist Wisdom",
+    [
+      "The arrow",
+      "Read the original teaching.",
+      "#arrow"
+    ],
+    [
+      "The Kalamas",
+      "Explore the original teaching.",
+      "#kalamas"
+    ],
+    [
+      "The house untouched by loss",
+      "Kisa Gotami · Dhammapada commentary",
+      "#mustard"
+    ],
+    [
+      "A kindness wider than our circle",
+      "Karaniya Metta Sutta · Sutta Nipata 1.8",
+      "#goodwill"
+    ],
+    [
+      "The second arrow",
+      "Sallattha Sutta · Samyutta Nikaya 36.6",
+      "#two-arrows"
+    ],
+    [
+      "The raft and the far shore",
+      "Alagaddupama Sutta · Majjhima Nikaya 22",
+      "#raft"
+    ],
+    [
+      "The deer who asked for everyone",
+      "Nigrodhamiga Jataka · Ja 12",
+      "#banyan-deer"
+    ],
+    [
+      "Life is dear to another, too",
+      "Dhammapada 129–132",
+      "#animals-life-dear"
+    ],
+    [
+      "How conditions shape experience",
+      "Paccaya Sutta · SN 12.20",
+      "#conditions"
+    ],
+    [
+      "The being who thought he created everything",
+      "Brahmajala Sutta · DN 1, partial eternalism",
+      "#creator-claim"
+    ],
+    [
+      "A beginning beyond discovery",
+      "Assu Sutta · SN 15.3",
+      "#beginning-and-tears"
+    ],
+    [
+      "The unconditioned",
+      "Nibbana Sutta · Udana 8.3",
+      "#unconditioned"
+    ],
+    [
+      "Intention, action, and consequence",
+      "Nibbedhika Sutta · AN 6.63, section 5",
+      "#intention-karma"
+    ],
+    [
+      "Experience has more than one cause",
+      "Sivaka Sutta · SN 36.21",
+      "#many-causes"
+    ],
+    [
+      "A cosmos of many worlds",
+      "Anguttara Nikaya 3.80 · Cūḷanikā / Lesser",
+      "#many-worlds"
+    ]
   ],
   [
-   "Cosmos",
-   [
-    "Space and cosmos",
-    "Explore the original cosmic reflections.",
-    "#space-cosmos"
-   ],
-   [
-    "Venus",
-    "Read about the morning star.",
-    "#venus-morning-star"
-   ]
+    "Cosmos",
+    [
+      "Space and cosmos",
+      "Explore the original cosmic reflections.",
+      "#space-cosmos"
+    ],
+    [
+      "Venus",
+      "Read about the morning star.",
+      "#venus-morning-star"
+    ]
   ],
   [
-   "Historical Records",
-   [
-    "Evidence and records",
-    "Explore the original evidence library.",
-    "#evidence-records"
-   ],
-   [
-    "Bible archaeology",
-    "Read the original archaeology section.",
-    "#bible-archaeology"
-   ]
+    "Historical Records",
+    [
+      "Evidence and records",
+      "Explore the original evidence library.",
+      "#evidence-records"
+    ],
+    [
+      "Bible archaeology",
+      "Read the original archaeology section.",
+      "#bible-archaeology"
+    ],
+    [
+      "The milk disappeared. What caused it?",
+      "Open the original reading.",
+      "#milk-evidence"
+    ],
+    [
+      "A historical life. A further claim.",
+      "Open the original reading.",
+      "#jesus-evidence"
+    ],
+    [
+      "The invader left his own account.",
+      "Open the original reading.",
+      "#lachish-record"
+    ],
+    [
+      "A city captured. A king replaced.",
+      "Open the original reading.",
+      "#babylon-record"
+    ],
+    [
+      "A name carved into stone.",
+      "Open the original reading.",
+      "#pilate-record"
+    ]
   ],
   [
-   "Wisdom Archive",
-   [
-    "Ancient stories",
-    "Explore the original story collection.",
-    "#ancient-stories"
-   ],
-   [
-    "Emerald Wisdom",
-    "Open the complete original world page.",
-    ""
-   ]
+    "Wisdom Archive",
+    [
+      "Ancient stories",
+      "Explore the original story collection.",
+      "#ancient-stories"
+    ],
+    [
+      "Emerald Wisdom",
+      "Open the complete original world page.",
+      ""
+    ],
+    [
+      "Satyakama: the student who would not invent his ancestry",
+      "Chandogya Upanishad 4.4–4.9 · extended episode retelling",
+      "#satyakama"
+    ],
+    [
+      "Upakosala and the fires that answered",
+      "Chandogya Upanishad 4.10–4.15 · extended episode retelling",
+      "#upakosala"
+    ],
+    [
+      "Indra returns with another question",
+      "Chandogya Upanishad 8.7–8.12 · extended episode retelling",
+      "#indra-virocana"
+    ],
+    [
+      "Maitreyi asks what wealth cannot buy",
+      "Brihadaranyaka Upanishad 4.5.1–15 · parallel dialogue at 2.4",
+      "#maitreyi"
+    ],
+    [
+      "Manu and the little fish",
+      "Satapatha Brahmana 1.8.1.1–10 · the flood and renewal episode",
+      "#manu-fish"
+    ],
+    [
+      "The gods and the unburned straw",
+      "Kena Upanishad 3.1–12 and 4.1–3 · complete selected narrative passage",
+      "#kena-straw"
+    ],
+    [
+      "What the thunder says: Da, Da, Da",
+      "Brihadaranyaka Upanishad 5.2.1–3 · complete section",
+      "#thunder-da"
+    ],
+    [
+      "An ancient hymn about sharing your food",
+      "Rigveda 10.117 · Liberality · all nine stanzas",
+      "#vedic-generosity"
+    ],
+    [
+      "Shukra: Venus and the teacher of the asuras",
+      "Hindu Navagraha tradition · Mahabharata, Adi Parva, Section LXXVI · opening of the Kacha episode",
+      "#shukra-venus"
+    ],
+    [
+      "The Morning Star and the Buddha’s awakening",
+      "Zen tradition · Denkoroku, Case 1, as discussed by Issho Fujita · compare Majjhima Nikaya 36",
+      "#buddha-morning-star"
+    ]
   ]
- ],
+],
  "fathers": [
   [
    "Garden of Welcome",
@@ -1740,7 +1955,14 @@ function openPage(url){
  frame.title='Holodeck destination';frame.tabIndex=-1;
  frame.style.cssText='position:fixed;top:0;left:0;width:1000px;height:720px;border:0;pointer-events:none;z-index:-1';
  frame.setAttribute('sandbox','allow-scripts allow-same-origin');
- frame.onload=()=>{if(frame===pageFrame)renderPage();};frame.src=url;document.body.prepend(frame);
+ frame.onload=()=>{
+  if(frame!==pageFrame)return;
+  if(url.startsWith('/emerald-wisdom.html#')){
+    const target=frame.contentDocument.getElementById(url.split('#')[1]);
+    if(target){target.querySelectorAll('details').forEach(detail=>detail.open=true);target.scrollIntoView();}
+  }
+  renderPage();
+ };frame.src=url;document.body.prepend(frame);
 }
 function pageAction(action){
  if(action==='back'){closePage();showNexus(true);return;}
