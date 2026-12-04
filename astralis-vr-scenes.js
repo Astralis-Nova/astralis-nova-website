@@ -2,7 +2,7 @@ import {regionFor,canWalkRegion} from './astralis-vr-worlds.js?v=032.2';
 
 // Scene adapters own content and GPU resources. Holodeck owns the XR session,
 // camera, locomotion and Nova, so travel never replaces the document/session.
-export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
+export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlifeCall=null) {
   if(!['rainbow','fathers','wild','emerald','first','scripture','faith'].includes(world.id)) throw new Error('No spatial adapter for '+world.id);
   const group=new T.Group(),regions=[],motions=[],textures=new Set(),assets=new Map();
   group.name=world.name;let current=0,disposed=false;
@@ -646,6 +646,23 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
       groveMaterial.needsUpdate=true;
       grove.visible=true;
     });
+    const wind={value:0};
+    function breeze(batch,strength){
+      batch.material.onBeforeCompile=shader=>{
+        shader.uniforms.groveTime=wind;
+        shader.vertexShader='uniform float groveTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nfloat gust=sin(groveTime*1.4+instanceMatrix[3].x*.32+instanceMatrix[3].z*.18);transformed.x+=position.y*gust*'+strength.toFixed(3)+';');
+      };
+      batch.material.customProgramCacheKey=()=>'grove-wind-'+strength;
+    }
+    breeze(foliage,.28);
+    const grass=instances(parent,new T.ShapeGeometry(blade,2),material(0x647742,{side:T.DoubleSide}),7500,(p,i)=>{
+      const a=i*2.399963,r=10+23*Math.sqrt((i*.618034)%1);
+      p.position.set(r*Math.sin(a),-.08,2+r*Math.cos(a));p.rotation.y=a;
+      p.scale.set(.16,.5+.55*(i%13)/13,1);
+    });
+    breeze(grass,.48);
+    motions.push({parent,tick:t=>{wind.value=t;}});
     const animals = [['deer',1.6],['elephant',3.2],['dog',1],['monkey',1],['bull',2],['peacock',1.35],['mouse',.45],['serpent',.7],['turtle',.65],['hare',.75]];
     animals.forEach(([animal,height],index)=>{
       const columns=['deer','elephant','dog'].includes(animal)?4:2;
@@ -663,6 +680,12 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
       sprite.position.set(11*Math.sin(angle),height/2,2-12*Math.cos(angle));
       motions.push({parent,tick:t=>{
         if(!sprite.visible)return;
+        if(wildlifeCall && ['peacock','dog','monkey'].includes(animal)){
+          const interval=animal==='dog'?37:animal==='monkey'?29:23;
+          const cycle=Math.floor((t+index*2)/interval);
+          if(sprite.userData.callCycle!==undefined && cycle!==sprite.userData.callCycle)wildlifeCall(animal,sprite.position);
+          sprite.userData.callCycle=cycle;
+        }
         const life=emeraldFrame?.contentWindow?.EmeraldAnimalLife;
         if(life){
           const mind=sprite.userData.mind??=life.createMind({kind:animal,seed:3817+index*1907,x:.5,y:.75,min:.36,max:.64,speed:pace[animal]||26,dir:1});
