@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.83</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.84</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
 // Keep the original Edinburgh greetings available while the full set renders.
 scottyClips.set(scottyLines.help, '/audio/scotty/line-3.wav');
 scottyClips.set(scottyLines.hello, '/audio/scotty/line-0.wav');
@@ -11,7 +11,7 @@ import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.66';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.65';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.83';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.84';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -2653,6 +2653,19 @@ function setNativeRegion(index,arrival=false){
  nova.position.copy(rig.position).add(new T.Vector3(guideSideOffset(),0,-2.2));
  speakNova(arrival?arrivalMessage(region.description):region.description);
 }
+function playWildlifeCall(animal,position){
+ if(!airlockSound||airlockSound.state!=='running'||document.hidden)return;
+ const local=currentView().worldToLocal(position.clone()),distance=local.length();
+ const ctx=airlockSound,start=ctx.currentTime,end=start+.32;
+ const pitch=animal==='dog'?180:animal==='peacock'?930:520;
+ const pan=ctx.createStereoPanner(),voice=ctx.createOscillator(),gain=ctx.createGain();
+ pan.pan.value=T.MathUtils.clamp(local.x/Math.max(1,distance),-1,1);
+ voice.type=animal==='dog'?'triangle':'sine';
+ voice.frequency.setValueAtTime(pitch,start);voice.frequency.exponentialRampToValueAtTime(pitch*1.25,start+.06);voice.frequency.exponentialRampToValueAtTime(pitch*.55,end);
+ gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.07/(1+distance*.15),start+.03);gain.gain.exponentialRampToValueAtTime(.0001,end);
+ voice.connect(gain);gain.connect(pan);pan.connect(ctx.destination);voice.onended=()=>{voice.disconnect();gain.disconnect();pan.disconnect();};
+ voice.start(start);voice.stop(end);
+}
 function switchNativeWorld(id,region=0){
  showNexus(false);
  if(nativeWorld){
@@ -2665,7 +2678,8 @@ function switchNativeWorld(id,region=0){
  }
  if(!id){status.textContent='Bridge online.';return;}
  const world=vrWorlds[id];
- try{const next=createSpatialWorld(T,world,loader);nativeWorld=next;scene.add(next.group);}
+ if(id==='emerald')enableAirlockSound();
+ try{const next=createSpatialWorld(T,world,loader,playWildlifeCall);nativeWorld=next;scene.add(next.group);}
  catch(error){console.error('Spatial world',error);speakNova('That world could not be loaded. You are still aboard the Astralis.');return;}
  bridgeBackground.copy(scene.background);savedRig.copy(rig.position);savedYaw=rig.rotation.y;
  for(const object of bridgeObjects)object.visible=false;galaxy.visible=sky.visible=liveGroup.visible=false;
