@@ -605,7 +605,37 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
       let last=-1;motions.push({parent,tick:t=>{if(t-last>.1){map.needsUpdate=true;last=t;}}});
     };
     emeraldFrame.src=world.path+'#emeraldSky';document.body.prepend(emeraldFrame);
-    sky(parent,0x669491,0xffe6ad);ground(parent,0x557b48);flowers(parent);
+    sky(parent,0x669491,0xffe6ad);ground(parent,0x705d42,.09);
+    const limbs=[],leaves=[];
+    function limb(start,end,radius){limbs.push({start,end,radius});}
+    for(let tree=0;tree<12;tree++){
+      const angle=tree*2.39996,radius=22+tree%4*3;
+      const foot=new T.Vector3(Math.sin(angle)*radius,0,2+Math.cos(angle)*radius);
+      const crown=foot.clone().add(new T.Vector3(.6,5+tree%3,-.4));
+      limb(foot,crown,.48);
+      for(let j=0;j<7;j++){
+        const a=angle+j*2.4;
+        const fork=crown.clone().add(new T.Vector3(2*Math.sin(a),.4+j%3,2*Math.cos(a)));
+        const tip=fork.clone().add(new T.Vector3(1.7*Math.sin(a+.4),1,1.7*Math.cos(a+.4)));
+        limb(crown,fork,.21);limb(fork,tip,.11);
+        const root=fork.clone();root.y=j%3===0?0:1+j%4;limb(root,fork,.05);
+        for(let n=0;n<85;n++){
+          const b=n*2.4+a,d=2*Math.sqrt(n/85);
+          leaves.push([tip.x+d*Math.cos(b),tip.y+.6*Math.cos(n*1.7)-.3*d,tip.z+d*Math.sin(b),b]);
+        }
+      }
+    }
+    const up=new T.Vector3(0,1,0);
+    instances(parent,new T.CylinderGeometry(.66,1,1,8),material(0x655441),limbs.length,(p,i)=>{
+      const {start,end,radius}=limbs[i],axis=end.clone().sub(start);
+      p.position.copy(start).lerp(end,.5);p.scale.set(radius,axis.length(),radius);p.quaternion.setFromUnitVectors(up,axis.normalize());
+    });
+    const blade=new T.Shape();blade.moveTo(0,0);blade.quadraticCurveTo(.19,.27,0,.54);blade.quadraticCurveTo(-.16,.29,0,0);
+    const foliage=instances(parent,new T.ShapeGeometry(blade,3),material(0xffffff,{side:T.DoubleSide}),leaves.length,(p,i)=>{
+      const [x,y,z,a]=leaves[i];p.position.set(x,y,z);p.rotation.set(.8+.5*Math.sin(a),a,a*.6);
+    });
+    const shade=new T.Color();
+    leaves.forEach((leaf,i)=>foliage.setColorAt(i,shade.setHSL(.21+.025*Math.sin(i),.34,.18+.14*(.5+.5*Math.cos(i)))));
     const groveMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,fog:false});
     const grove=mesh(parent,new T.CylinderGeometry(39,39,33,96,1,true),groveMaterial,0,11,2);
     grove.visible=false;
@@ -620,6 +650,9 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
     animals.forEach(([animal,height],index)=>{
       const columns=['deer','elephant','dog'].includes(animal)?4:2;
       const angle=index*Math.PI*2/animals.length;
+      const onDeck=['peacock','hare','dog'].includes(animal);
+      const radius=onDeck?4.2:11;
+      const pace={elephant:15,turtle:9,mouse:32,hare:55,peacock:16,dog:36};
       const mat=new T.SpriteMaterial({transparent:true,alphaTest:.04});
       const sprite=new T.Sprite(mat);sprite.visible=false;parent.add(sprite);
       mat.map=texture('/assets/emerald-wisdom/'+animal+'-poses-v'+(columns===4?'2':'1')+'.webp',tex=>{
@@ -632,11 +665,15 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader()) {
         if(!sprite.visible)return;
         const life=emeraldFrame?.contentWindow?.EmeraldAnimalLife;
         if(life){
-          const mind=sprite.userData.mind??=life.createMind({kind:animal,seed:3817+index*1907,x:.5,y:.75,min:.36,max:.64,speed:26,dir:1});
+          const mind=sprite.userData.mind??=life.createMind({kind:animal,seed:3817+index*1907,x:.5,y:.75,min:.36,max:.64,speed:pace[animal]||26,dir:1});
           const motion=mind.sample(t-(sprite.userData.start??=t));
           const offset=(motion.x-.5)*24,frame=life.frameAt(animal,motion,columns*2);
-          sprite.position.x=11*Math.sin(angle)+Math.cos(angle)*offset;
-          sprite.position.z=2-12*Math.cos(angle)+Math.sin(angle)*offset;
+          const stride=motion.gait%1;
+          const hop=animal==='hare'?.34:animal==='monkey'?.18:0;
+          const lift=motion.action==='walk'?hop*4*stride*(1-stride)*motion.weight:0;
+          sprite.position.y=height/2+lift;
+          sprite.position.x=radius*Math.sin(angle)+Math.cos(angle)*offset;
+          sprite.position.z=2-(radius+1)*Math.cos(angle)+Math.sin(angle)*offset;
           mat.map.repeat.x=motion.dir/columns;
           mat.map.offset.set((frame%columns+(motion.dir<0?1:0))/columns,(1-Math.floor(frame/columns))*.5);
           return;
