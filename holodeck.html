@@ -2638,7 +2638,9 @@ function arrivalMessage(description){
 function setNativeRegion(index,arrival=false){
  if(!nativeWorld)return;showNexus(false);
  const region=nativeWorld.setRegion(index);scene.background.set(region.color);
- configureWorldDeck(nativeWorld.world.id,nativeWorld.regionIndex);placeWithHeight(worldDeckSpawn());
+ configureWorldDeck(nativeWorld.world.id,nativeWorld.regionIndex);
+ const entrance=worldDeckSpawn();
+ placeWithHeight(nativeWorld.canWalk(entrance[0],entrance[2])?entrance:region.spawn);
  if(!renderer.xr.isPresenting){camera.position.set(0,1.65,0);camera.rotation.set(0,0,0);yaw=pitch=0;}
  nova.position.copy(rig.position).add(new T.Vector3(guideSideOffset(),0,-2.2));
  speakNova(arrival?arrivalMessage(region.description):region.description);
