@@ -1729,7 +1729,8 @@ function guideAction(action){
 }
 function isExitCommand(q){return /^(?:please\s+)?(?:exit|quit|leave|end|close|stop)(?:\s+(?:the\s+)?(?:v\s*r|virtual reality|holo\s*deck|hollow\s*deck|hello\s*deck|holly\s*deck|holo\s*tech|hollow\s*tech|holodeck session|vr session))?(?:\s+please)?$/.test(q)||/^(?:go|return) (?:back )?to (?:the )?browser$/.test(q);}
 function exitImmersive(){standFromChair(false);layoutReportPanel.visible=false;closeLayoutStation(true);const session=renderer.xr.getSession();showNexus(false);if(session)session.end().catch(()=>{showNexus(true);setNexusStatus('EXIT FAILED • TRY EXIT VR AGAIN');});else status.textContent='Already in browser view.';}
-function runCommand(raw){const direct=directScottyTarget(raw);if(direct){scottyCommand(raw,direct);return;}if(/^scott(?:y|ie)\b/i.test(raw.trim())){scottyCommand(raw);return;}const q=raw.toLowerCase().replace(/['’]/g,'').replace(/^nova[ ,:]*/,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function runSpokenCommand(raw){const direct=directScottyTarget(raw);if(direct)scottyCommand(raw,direct);else runCommand(raw);}
+function runCommand(raw){if(/^scott(?:y|ie)\b/i.test(raw.trim())){scottyCommand(raw);return;}const q=raw.toLowerCase().replace(/['’]/g,'').replace(/^nova[ ,:]*/,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
  if(/^(?:enable|turn on) wake words$/.test(q)){stopVoice();startLocalVoice(true);return;}
  if(/^(stand|stand up|leave seat|get up)$/.test(q)){showNexus(false);standFromChair();return;}
  if(/^(all coordinates|read all coordinates|layout report|bridge layout report)$/.test(q)){openLayoutReport();return;}
@@ -1854,7 +1855,7 @@ function startLocalVoice(wakeMode=false,announceReady=true){
   setNexusStatus('LOADING LOCAL VOICE • FIRST USE ~40 MB');timer=setTimeout(()=>fail('VOICE LOAD TIMEOUT • RETRY OR TYPE'),120000);
   const model=await getLocalVoiceModel();if(recognition!==session)return;await resumed;if(recognition!==session)return;
   clearTimeout(timer);rec=new model.KaldiRecognizer(ctx.sampleRate);
-  rec.on('result',event=>{const spoken=event.result?.text?.trim();if(!spoken||recognition!==session)return;if(wakeMode){handleWakeSpeech(spoken);return;}if(nexus.visible){stopVoice();runCommand(spoken);}});
+  rec.on('result',event=>{const spoken=event.result?.text?.trim();if(!spoken||recognition!==session)return;if(wakeMode){handleWakeSpeech(spoken);return;}if(nexus.visible){stopVoice();runSpokenCommand(spoken);}});
   source=ctx.createMediaStreamSource(stream);processor=ctx.createScriptProcessor(4096,1,1);muted=ctx.createGain();muted.gain.value=0;
   processor.onaudioprocess=event=>{if(recognition===session)try{rec.acceptWaveform(event.inputBuffer);}catch{fail('LOCAL VOICE ERROR • TYPE BELOW');}};
   source.connect(processor);processor.connect(muted);muted.connect(ctx.destination);
@@ -1873,7 +1874,7 @@ function startVoice(){
  rec.onstart=()=>{if(recognition===rec)setNexusStatus('LISTENING • SAY DESTINATION');};
  rec.onresult=e=>{
  if(recognition!==rec||!nexus.visible)return;
- const spoken=Array.from(e.results).map(r=>r[0].transcript).join(' ');recognition=null;try{rec.stop()}catch(err){}runCommand(spoken);
+ const spoken=Array.from(e.results).map(r=>r[0].transcript).join(' ');recognition=null;try{rec.stop()}catch(err){}runSpokenCommand(spoken);
  };
  rec.onerror=e=>{if(recognition===rec){recognition=null;if(e.error==='not-allowed'){toggleText(true);setNexusStatus('MIC BLOCKED • TYPE BELOW');}else if(['network','service-not-allowed','language-not-supported','audio-capture'].includes(e.error)){startLocalVoice();}else{toggleText(true);setNexusStatus('NO VOICE RESULT • RETRY OR TYPE');}}};
  rec.onend=()=>{if(recognition===rec){recognition=null;}};
