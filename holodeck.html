@@ -1663,7 +1663,7 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
      if(message===novaHelpText)recordingUrl='/audio/auditions/nova-help-en.wav';
    }
  }
- if(recordingUrl){
+ if(recordingUrl&&typeof Audio==='function'){
    if(sequence!==voiceSequence)return;
    const annieGreeting=new Audio(recordingUrl);
    anniePlayer=annieGreeting;
