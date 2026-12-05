@@ -546,13 +546,42 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     instances(parent,new T.DodecahedronGeometry(.35,0),material(0x84755f),55,(p,i)=>{
       const a=i*2.39996,r=5+i%9;p.position.set(Math.cos(a)*r,.06,Math.sin(a)*r);p.scale.set(1.5,.5,1);p.rotation.y=i;
     });
-    if(index===0) {
+    // A winding gravel bed marks the dry wash beyond the deck.
+    instances(parent,new T.DodecahedronGeometry(1,0),material(0x937e66),720,(p,i)=>{
+      const z=(i%97)*.39-19, spread=Math.sin(i*78.23)*1.6;
+      p.position.set(9+2*Math.sin(z*.21)+spread,.08,z);
+      const size=.06+.09*(1+Math.sin(i*16.3));
+      p.scale.set(size*1.5,size*.46,size);p.rotation.y=i;
+    });
+    for(let n=0;n<2;n++){
+      const snake=new T.Group();parent.add(snake);
+      const skin=material(n?0x99764d:0x877653), dark=material(0x564638);
+      const ball=new T.SphereGeometry(1,8,6),segments=[];
+      for(let k=0;k<26;k++){
+        const part=mesh(snake,ball,k%5===2?dark:skin);
+        const radius=k===0?.11:.09*Math.min(1,(26-k)/9);
+        part.scale.set(k===0?.15:.115,radius*.72,radius);segments.push(part);
+      }
+      motions.push({parent,tick:t=>{
+        segments.forEach((part,k)=>{
+          const a=t*.075+n*2.8-k*.014;
+          const radius=8+n*3+.22*Math.sin(a*18-t*1.4);
+          part.position.set(radius*Math.cos(a),.15,radius*Math.sin(a));
+          part.rotation.y=-a-Math.PI/2;
+        });
+      }});
+    }
+    {
+
       // Enlarged illustrative workers; the source log keeps species identification tentative.
       const antGroup=new T.Group();parent.add(antGroup);
       const ants=new T.InstancedMesh(new T.SphereGeometry(.065,7,5),material(0x342f29),36*3);
       const leaves=new T.InstancedMesh(new T.SphereGeometry(.12,6,4),material(0x78934f),36);
       ants.instanceMatrix.setUsage(T.DynamicDrawUsage);leaves.instanceMatrix.setUsage(T.DynamicDrawUsage);
       ants.frustumCulled=leaves.frustumCulled=false;antGroup.add(ants,leaves);
+      const legs=new T.InstancedMesh(new T.CylinderGeometry(.009,.006,1,4),material(0x332820),36*6);
+      legs.frustumCulled=false;antGroup.add(legs);
+      const legStart=new T.Vector3(),legEnd=new T.Vector3(),direction=new T.Vector3(),up=new T.Vector3(0,1,0);
       motions.push({parent,tick:t=>{
         for(let i=0;i<36;i++) {
           const x=((i*.45+t*.23)%16)-8,z=-2+Math.sin(x*.7)*.65;
@@ -560,17 +589,26 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
             pose.position.set(x+body*.075,.08+Math.sin(t*14+i)*.008,z);pose.rotation.set(0,0,0);pose.scale.set(body===2?1.25:1,.75,1);
             pose.updateMatrix();ants.setMatrixAt(i*3+body,pose.matrix);
           }
+          for(let l=0;l<6;l++){
+            const side=l%2?1:-1,row=Math.floor(l/2)-1;
+            legStart.set(x+.075+row*.026,.079,z+side*.023);
+            legEnd.set(x+.075+row*.098+.029*Math.sin(t*12+i+l*Math.PI),.012,z+side*.113);
+            direction.subVectors(legEnd,legStart);pose.position.copy(legStart).lerp(legEnd,.5);
+            pose.scale.set(1,direction.length(),1);pose.quaternion.setFromUnitVectors(up,direction.normalize());
+            pose.updateMatrix();legs.setMatrixAt(i*6+l,pose.matrix);
+          }
           pose.position.set(x+.08,.23,z);pose.scale.set(.7,1,.16);pose.rotation.set(.3,0,.55);pose.updateMatrix();leaves.setMatrixAt(i,pose.matrix);
         }
-        ants.instanceMatrix.needsUpdate=leaves.instanceMatrix.needsUpdate=true;
+        legs.instanceMatrix.needsUpdate=ants.instanceMatrix.needsUpdate=leaves.instanceMatrix.needsUpdate=true;
       }});
-    } else {
+    }
+    {
       const mat=new T.SpriteMaterial({transparent:true,depthWrite:false,alphaTest:.02});
       const cricket=new T.Sprite(mat);cricket.visible=false;parent.add(cricket);
       mat.map=texture('/wild-media/jimmitty-cutout-v1.webp',()=>{mat.needsUpdate=true;cricket.visible=true;});
       cricket.scale.set(.6,.8,1);cricket.userData.sourceAsset='/wild-media/jimmitty-cutout-v1.webp';
       motions.push({parent,tick:t=>{
-        const hop=Math.max(0,Math.sin(t*2.2));cricket.position.set(Math.sin(t*.2)*3,.42+hop*hop*.7,-2+Math.cos(t*.2));
+        const hop=Math.max(0,Math.sin(t*2.2));cricket.position.set(6*Math.sin(t*.15),.42+hop*hop*.7,-7+3*Math.cos(t*.15));
         cricket.material.rotation=Math.sin(t*2.2)*.04;
       }});
     }
