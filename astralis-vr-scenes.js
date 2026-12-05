@@ -546,7 +546,6 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     instances(parent,new T.DodecahedronGeometry(.35,0),material(0x84755f),55,(p,i)=>{
       const a=i*2.39996,r=5+i%9;p.position.set(Math.cos(a)*r,.06,Math.sin(a)*r);p.scale.set(1.5,.5,1);p.rotation.y=i;
     });
-    wildTrail(parent);
     if(index===0) {
       // Enlarged illustrative workers; the source log keeps species identification tentative.
       const antGroup=new T.Group();parent.add(antGroup);
