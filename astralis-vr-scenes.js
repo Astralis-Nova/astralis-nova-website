@@ -797,10 +797,14 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         for(const x of bird?[0]:[-.44,.45])for(const side of [-1,1]){
           const joint=new T.Group();root.add(joint);joint.position.set(x,hip,side*girth*.72);
           const width=elephant?.16:kind==='bull'?.105:kind==='hare'&&x<0?.12:low?.075:bird?.034:.06;
-          const knee=x<0?-.09:.035;
-          contour(joint,[[0,.07,.025,.025],[0,-.03,width*1.45,width*1.45],[knee,-hip*.46,width*.9,width],[knee-.025,-hip*.72,width*.62,width*.68],[.035,-hip+.07,width*.78,width*.8],[.08,-hip+.035,.025,.026]],color);
-          shape(joint,.065,-hip+.065,0,width*1.5,.068,width,low?color:0x584d43);
-          legs.push({joint,phase:(x>0)!==(side>0)?Math.PI:0});
+          const hind=x<0, bend=hind?.10:-.045;
+          const upper=hip*.48, lower=hip-upper;
+          contour(joint,[[0,.06,width*.65,width*.8],[0,0,width*1.35,width*1.55],[bend*.55,-upper*.58,width,width*1.1],[bend,-upper,width*.72,width*.77]],color);
+          const shin=new T.Group();joint.add(shin);shin.position.set(bend,-upper,0);
+          const hock=hind?-.16:.02;
+          contour(shin,[[0,.015,width*.72,width*.77],[hock*.5,-lower*.3,width*.74,width*.82],[hock,-lower*.56,width*.59,width*.62],[-bend,-lower+.055,width*.51,width*.57],[.04-bend,-lower+.026,width*.61,width*.57]],color);
+          shape(shin,.045-bend,-lower+.04,0,width*1.25,.04,width*.8,low?color:0x584d43);
+          legs.push({joint,shin,phase:(x>0)!==(side>0)?Math.PI:0});
         }
       }
       actors.push({root,legs,spine,extras,kind,size,index:i});
@@ -819,7 +823,11 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         const stride=t*speed*r*(kind==='elephant'?2.2:6)/actor.size+index;
         root.position.set(r*Math.sin(angle),kind==='hare'?.23*Math.max(0,Math.sin(stride)):0,2-r*Math.cos(angle));
         root.rotation.y=-angle;
-        for(const {joint,phase} of legs)joint.rotation.z=.32*Math.sin(stride+phase);
+        for(const {joint,shin,phase} of legs){
+          const step=stride+phase;
+          joint.rotation.z=.28*Math.sin(step);
+          shin.rotation.z=-.42*Math.max(0,Math.cos(step));
+        }
         for(const part of spine){
           const pos=part.geometry.attributes.position,rest=part.userData.rest;
           for(let j=0;j<pos.count;j++)pos.setZ(j,rest[j*3+2]+.23*Math.sin(stride+rest[j*3]*3));
