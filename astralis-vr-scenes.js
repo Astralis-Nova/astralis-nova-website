@@ -718,7 +718,19 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       const root=new T.Group();parent.add(root);root.scale.setScalar(size);
       const legs=[],spine=[],extras=[];
       const low=kind==='turtle',bird=kind==='peacock',snake=kind==='serpent',elephant=kind==='elephant';
-      const hip=low?.23:bird?.67:.71, belly=low?.32:bird?.77:.88;
+      // Hip and shoulder height, head height, rib width and depth, neck and muzzle radii.
+      const profiles={
+        deer:[.91,1.03,1.63,.21,.27,.11,.085],
+        elephant:[.75,1.01,1.28,.42,.44,.26,.16],
+        dog:[.64,.81,1.10,.205,.26,.14,.09],
+        monkey:[.52,.73,1.11,.19,.23,.13,.105],
+        bull:[.78,1.02,1.21,.36,.40,.25,.15],
+        peacock:[.65,.79,1.40,.19,.20,.08,.045],
+        mouse:[.25,.42,.49,.22,.20,.145,.052],
+        turtle:[.18,.29,.33,.40,.15,.09,.07],
+        hare:[.41,.62,.91,.23,.26,.14,.08]
+      };
+      const [hip,belly,face,girth,depth,neck,nose]=profiles[kind]||[];
       if(snake){
         const sections=Array.from({length:29},(_,j)=>{
           const u=j/28,r=j===28?.006:j<4?[.025,.14,.15,.085][j]:.13*(1-u)**.65;
@@ -727,11 +739,6 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         const snakeMesh=contour(root,sections,color);
         spine.push(snakeMesh);snakeMesh.userData.rest=snakeMesh.geometry.attributes.position.array.slice();
       }else{
-        const face=bird?1.28:low?.34:kind==='deer'?1.44:1.15;
-        const girth=low?.47:elephant?.43:kind==='deer'?.23:bird?.24:.30;
-        const depth=low?.21:elephant?.47:kind==='bull'?.44:bird?.24:.30;
-        const neck=bird?.095:kind==='deer'?.12:girth*.64;
-        const nose=bird?.045:elephant?.16:low?.085:.10;
         contour(root,[
           [-.83,belly,.008,.015],[-.68,belly,girth*.8,depth*.83],[-.47,belly,girth,depth],
           [-.10,belly+.03,girth*.86,depth*.85],[.26,belly+.015,girth,depth*1.04],
@@ -741,18 +748,18 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         ],color);
         if(low)contour(root,[[-.82,.39,.01,.015],[-.58,.46,.38,.22],[-.15,.51,.48,.27],[.29,.48,.42,.24],[.56,.40,.23,.14],[.65,.38,.01,.01]],0x484d32);
         for(const side of [-1,1]){
-          shape(root,.79,face+.055,side*(elephant?.28:.18),.038,.04,.035,0x211d18);
+          shape(root,.79,face+.055,side*(elephant?.26:neck*.92),.038,.04,.035,0x211d18);
           if(!low&&!bird)shape(root,.57,face+(kind==='hare'?.38:.17),side*.22,
             elephant?.27:.09,kind==='hare'?.34:elephant?.31:.16,elephant?.09:.07,color,.14);
           if(kind==='bull'||kind==='deer')shape(root,.59,face+.31,side*.22,.045,.22,.045,0xb4a385,-.28);
           if(elephant)shape(root,.96,.91,side*.17,.23,.05,.05,0xe6d6ac,.16);
         }
-        if(elephant)extras.push(contour(root,[[.90,1.13,.17,.18],[.99,.96,.14,.15],[1.02,.72,.115,.12],[1.04,.48,.092,.095],[1.13,.30,.074,.075],[1.23,.31,.057,.06],[1.27,.36,.035,.04]],color));
+        if(elephant)extras.push(contour(root,[[.90,face-.04,.17,.18],[.99,.96,.14,.15],[1.02,.72,.115,.12],[1.04,.48,.092,.095],[1.13,.30,.074,.075],[1.23,.31,.057,.06],[1.27,.36,.035,.04]],color));
         if(bird)for(let j=-4;j<=4;j++)shape(root,-.81,.82,j*.067,.69,.075,.09,j%2?0x23775b:0x386e7b,-.18);
-        if(['mouse','monkey','dog','bull','deer'].includes(kind))shape(root,-.76,.87,0,kind==='mouse'?.55:.34,.065,.07,color,kind==='monkey'?-.8:.35);
+        if(['mouse','monkey','dog','bull','deer'].includes(kind))shape(root,-.76,belly,0,kind==='mouse'?.55:.34,.065,.07,color,kind==='monkey'?-.8:.35);
         for(const x of bird?[0]:[-.44,.45])for(const side of [-1,1]){
-          const joint=new T.Group();root.add(joint);joint.position.set(x,hip,side*(bird?.12:.22));
-          const width=elephant?.14:low?.09:bird?.037:.075;
+          const joint=new T.Group();root.add(joint);joint.position.set(x,hip,side*girth*.72);
+          const width=elephant?.16:kind==='bull'?.105:kind==='hare'&&x<0?.12:low?.075:bird?.034:.06;
           const knee=x<0?-.09:.035;
           contour(joint,[[0,.07,.025,.025],[0,-.03,width*1.45,width*1.45],[knee,-hip*.46,width*.9,width],[knee-.025,-hip*.72,width*.62,width*.68],[.035,-hip+.07,width*.78,width*.8],[.08,-hip+.035,.025,.026]],color);
           shape(joint,.065,-hip+.065,0,width*1.5,.068,width,low?color:0x584d43);
