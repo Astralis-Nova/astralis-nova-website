@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.90</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.91</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
 // Keep the original Edinburgh greetings available while the full set renders.
 scottyClips.set(scottyLines.help, '/audio/scotty/line-3.wav');
 scottyClips.set(scottyLines.hello, '/audio/scotty/line-0.wav');
@@ -11,7 +11,7 @@ import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.66';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.65';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.90';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.91';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -1789,8 +1789,10 @@ function padDestination(words){
  return matches.length===1?matches[0]:null;
 }
 function directScottyTarget(words){
- const name=normalizePadSpeech(words).replace(/^(?:beam|take|transport) (?:me|us) to (?:the )?/,'');
- return Object.values(vrWorlds).find(w=>[w.name,...w.aliases,...(w.id==='wild'?['wild encounter']:[])].some(alias=>normalizePadSpeech(alias)===name));
+ const phrase=normalizePadSpeech(words).replace(/^(?:scotty|scottie)\s+/,'').replace(/\b([a-z0-9]+)(?: \1\b)+/g,'$1');
+ if(phrase==='beam me up')return 'dock';
+ const name=phrase.replace(/^(?:beam|take|transport) (?:me|us) (?:up )?to (?:the )?/,'');
+ return Object.values(vrWorlds).find(w=>[w.name,...w.aliases,...(w.id==='wild'?['wild encounter','wild planet']:[])].some(alias=>normalizePadSpeech(alias)===name));
 }
 function scottyCommand(words,exactDestination=null){
  if(beamFrom)return;
@@ -1800,8 +1802,9 @@ function scottyCommand(words,exactDestination=null){
  const target=request.replace(/^(?:please )?(?:beam|transport|take) (?:me|us) (?:back )?to (?:the )?/,'').replace(/ please$/,'');
  const randomTrip=/^(?:a |any )?random (?:planet|world|destination)$/.test(target);
  const available=randomTrip?Object.values(vrWorlds).filter(w=>w.id!==activeWorld()?.id):[];
- const destination=randomTrip?available[Math.floor(Math.random()*available.length)]:(exactDestination||padDestination(request));
- const dock=['ship','space dock','bridge','return to ship','return to the ship'].includes(target);
+ const shortcut=exactDestination||directScottyTarget(request);
+ const destination=randomTrip?available[Math.floor(Math.random()*available.length)]:(shortcut==='dock'?null:shortcut||padDestination(request));
+ const dock=shortcut==='dock'||['ship','space dock','bridge','return to ship','return to the ship'].includes(target);
  if(!destination&&!dock){speakNova(scottyLines.menu,false,true);return;}
  speakNova(scottyLines[destination?.id||'dock'],false,true);
  beamDestination=destination?{id:destination.id,region:0}:null;
