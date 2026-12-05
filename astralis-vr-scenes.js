@@ -277,16 +277,22 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     }
   }
   function ocotillos(parent) {
-    const stems=material(0x5c5941);
-    instances(parent,new T.CylinderGeometry(.025,.07,1,6),stems,112,(p,i)=>{
-      const plant=Math.floor(i/8),a=plant*2.39996,r=9+plant%4*4,b=i%8;
-      const height=2.7+b%3*.5,angle=(b-3.5)*.12;
-      p.position.set(Math.cos(a)*r+Math.sin(angle)*height*.5,height*.5,Math.sin(a)*r+(b%3-1)*.25);
-      p.scale.y=height;p.rotation.z=-angle;p.rotation.x=(b%3-1)*.11;
-    });
-    instances(parent,new T.IcosahedronGeometry(.06,0),material(0x749054),160,(p,i)=>{
-      const plant=Math.floor(i/12),a=plant*2.39996,r=9+plant%4*4;
-      p.position.set(Math.cos(a)*r+Math.sin(i*2)*.7,.7+i%8*.32,Math.sin(a)*r+Math.cos(i*3)*.3);p.scale.set(.6,1.5,.6);
+    const up=new T.Vector3(0,1,0),start=new T.Vector3(),end=new T.Vector3();
+    function canePoint(id,t,out){
+      const plant=Math.floor(id/11),a=plant*2.39996,r=9+plant%4*3;
+      const az=id*2.39996,reach=(.38+.13*(id%8))*t*t;
+      return out.set(Math.cos(a)*r+reach*Math.cos(az),t*(2.4+.21*(id%9)),Math.sin(a)*r+reach*Math.sin(az));
+    }
+    for(let section=0;section<3;section++){
+      instances(parent,new T.CylinderGeometry(.025-section*.009,.039-section*.011,1,5),material(0x68634f),154,(p,id)=>{
+        canePoint(id,section/3,start);canePoint(id,(section+1)/3,end);
+        p.position.copy(start).lerp(end,.5);end.sub(start);p.scale.y=end.length();p.quaternion.setFromUnitVectors(up,end.normalize());
+      });
+    }
+    instances(parent,new T.IcosahedronGeometry(.032,0),material(0x778058),1540,(p,i)=>{
+      canePoint(Math.floor(i/10),.16+(i%10)*.084,p.position);
+      p.position.x+=.027*Math.cos(i);p.position.z+=.027*Math.sin(i);
+      p.scale.set(.65,1.45,.4);p.rotation.z=Math.sin(i)*.85;
     });
   }
   const fieldLogs=[
@@ -553,23 +559,47 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       const size=.06+.09*(1+Math.sin(i*16.3));
       p.scale.set(size*1.5,size*.46,size);p.rotation.y=i;
     });
+    for(const [band,tone] of [0x817b70,0x776359,0x8d8071,0x696e66].entries()){
+      instances(parent,new T.IcosahedronGeometry(1,1),material(tone),105,(p,i)=>{
+        const z=18*Math.sin(i*13.37+band),x=9+2*Math.sin(z*.21)+(1.7+.9*Math.sin(i*3.8))*(i%2?1:-1);
+        const size=.07+.19*(.5+.5*Math.cos(i*2.7+band));
+        p.position.set(x,.04,z);p.scale.set(size*1.4,size*.68,size);p.rotation.set(.2*i,i,.15*i);
+      });
+    }
     for(let n=0;n<2;n++){
-      const snake=new T.Group();parent.add(snake);
-      const skin=material(n?0x99764d:0x877653), dark=material(0x564638);
-      const ball=new T.SphereGeometry(1,8,6),segments=[];
-      for(let k=0;k<26;k++){
-        const part=mesh(snake,ball,k%5===2?dark:skin);
-        const radius=k===0?.11:.09*Math.min(1,(26-k)/9);
-        part.scale.set(k===0?.15:.115,radius*.72,radius);segments.push(part);
+      const rings=52,sides=12,positions=[],colors=[],indices=[];
+      const rattler=n===0;
+      for(let k=0;k<=rings;k++)for(let side=0;side<sides;side++){
+        const u=k/rings,theta=side*2*Math.PI/sides;
+        positions.push(0,0,0);
+        const dorsal=Math.cos(theta),diamond=Math.abs((u*12)%1-.5)*2+(1-dorsal)*.83;
+        let tone=dorsal<-.3?0xb3a184:rattler?(diamond<.53?0x655445:diamond<.75?0xc0ac8b:0x94816a):(diamond<.78?0x584b37:0xb69d70);
+        if(rattler&&u>.79)tone=u>.94?0xad9370:Math.floor(u*62)%2?0x483f38:0xc6ba9d;
+        const c=new T.Color(tone);colors.push(c.r,c.g,c.b);
+        if(k<rings){const a=k*sides+side,b=k*sides+(side+1)%sides;indices.push(a,b,a+sides,b,b+sides,a+sides);}
       }
-      motions.push({parent,tick:t=>{
-        segments.forEach((part,k)=>{
-          const a=t*.075+n*2.8-k*.014;
-          const radius=8+n*3+.22*Math.sin(a*18-t*1.4);
-          part.position.set(radius*Math.cos(a),.15,radius*Math.sin(a));
-          part.rotation.y=-a-Math.PI/2;
-        });
-      }});
+      const geo=new T.BufferGeometry();geo.setIndex(indices);
+      const pos=new T.Float32BufferAttribute(positions,3);pos.setUsage(T.DynamicDrawUsage);geo.setAttribute('position',pos);
+      geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+      const body=mesh(parent,geo,material(0xffffff,{vertexColors:true,side:T.DoubleSide}));
+      body.frustumCulled=false;
+      function slither(t){
+        const lead=t*.038+n*2.8;
+        for(let k=0;k<=rings;k++){
+          const u=k/rings,a=lead-u*(rattler?.25:.35),wave=a*19-t*.48;
+          const radius=8+n*3+.26*Math.sin(wave);
+          const x=radius*Math.cos(a),z=radius*Math.sin(a);
+          const normal=a-Math.atan2(.26*19*Math.cos(wave),radius);
+          let girth=(rattler?.092:.066)*Math.min(1,(1-u)*4+.025);
+          if(u<.13)girth*=u===0?.10:u<.055?(rattler?1.28:1):.69;
+          for(let side=0;side<sides;side++){
+            const theta=side*2*Math.PI/sides,offset=girth*Math.sin(theta);
+            pos.setXYZ(k*sides+side,x+offset*Math.cos(normal),.10+girth*.74*Math.cos(theta),z+offset*Math.sin(normal));
+          }
+        }
+        pos.needsUpdate=true;geo.computeVertexNormals();
+      }
+      slither(0);motions.push({parent,tick:slither});
     }
     {
 
@@ -586,7 +616,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         for(let i=0;i<36;i++) {
           const x=((i*.45+t*.23)%16)-8,z=-2+Math.sin(x*.7)*.65;
           for(let body=0;body<3;body++) {
-            pose.position.set(x+body*.075,.08+Math.sin(t*14+i)*.008,z);pose.rotation.set(0,0,0);pose.scale.set(body===2?1.25:1,.75,1);
+            pose.position.set(x+body*.075,.08+Math.sin(t*14+i)*.008,z);pose.rotation.set(0,0,0);pose.scale.set(body===0?1.24:body===1?.72:.87,body===1?.47:.66,body===1?.55:.82);
             pose.updateMatrix();ants.setMatrixAt(i*3+body,pose.matrix);
           }
           for(let l=0;l<6;l++){
@@ -597,7 +627,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
             pose.scale.set(1,direction.length(),1);pose.quaternion.setFromUnitVectors(up,direction.normalize());
             pose.updateMatrix();legs.setMatrixAt(i*6+l,pose.matrix);
           }
-          pose.position.set(x+.08,.23,z);pose.scale.set(.7,1,.16);pose.rotation.set(.3,0,.55);pose.updateMatrix();leaves.setMatrixAt(i,pose.matrix);
+          pose.position.set(x+.19,.17,z);pose.scale.set(.7,1,.16);pose.rotation.set(.3,0,.55);pose.updateMatrix();leaves.setMatrixAt(i,pose.matrix);
         }
         legs.instanceMatrix.needsUpdate=ants.instanceMatrix.needsUpdate=leaves.instanceMatrix.needsUpdate=true;
       }});
@@ -606,10 +636,14 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       const mat=new T.SpriteMaterial({transparent:true,depthWrite:false,alphaTest:.02});
       const cricket=new T.Sprite(mat);cricket.visible=false;parent.add(cricket);
       mat.map=texture('/wild-media/jimmitty-cutout-v1.webp',()=>{mat.needsUpdate=true;cricket.visible=true;});
-      cricket.scale.set(.6,.8,1);cricket.userData.sourceAsset='/wild-media/jimmitty-cutout-v1.webp';
+      cricket.center.set(.5,0);cricket.scale.set(.24,.28,1);cricket.userData.sourceAsset='/wild-media/jimmitty-cutout-v1.webp';
       motions.push({parent,tick:t=>{
-        const hop=Math.max(0,Math.sin(t*2.2));cricket.position.set(6*Math.sin(t*.15),.42+hop*hop*.7,-7+3*Math.cos(t*.15));
-        cricket.material.rotation=Math.sin(t*2.2)*.04;
+        const step=Math.floor(t/3.4),phase=t%3.4,flight=Math.min(1,Math.max(0,(phase-1.65)/.48));
+        const angle=(step+flight)*.17,arc=4*flight*(1-flight);
+        cricket.position.set(5*Math.sin(angle),.05+.24*arc,-7+2.5*Math.cos(angle));
+        const crouch=phase>1.42&&phase<1.65?(phase-1.42)/.23:0;
+        cricket.scale.set(.24,.28*(1-.18*crouch),1);
+        cricket.material.rotation=.10*arc*(1-2*flight);
       }});
     }
   }
