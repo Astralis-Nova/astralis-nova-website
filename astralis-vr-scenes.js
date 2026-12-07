@@ -637,11 +637,12 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     for(let n=0;n<2;n++){
       const rings=52,sides=12,positions=[],colors=[],indices=[];
       const rattler=n===0;
+      const eyes=[-1,1].map(()=>mesh(parent,new T.SphereGeometry(rattler?.008:.006,8,6),material(0x211e17)));
       for(let k=0;k<=rings;k++)for(let side=0;side<sides;side++){
         const u=k/rings,theta=side*2*Math.PI/sides;
         positions.push(0,0,0);
         const dorsal=Math.cos(theta),diamond=Math.abs((u*12)%1-.5)*2+(1-dorsal)*.83;
-        let tone=dorsal<-.3?0xb3a184:rattler?(diamond<.53?0x655445:diamond<.75?0xc0ac8b:0x94816a):(diamond<.78?0x584b37:0xb69d70);
+        let tone=dorsal<-.3?0xb3a184:rattler?(diamond<.53?0x655445:diamond<.75?0xc0ac8b:0x94816a):(diamond<.78?0x39372d:0x958d72);
         if(rattler&&u>.79)tone=u>.94?0xad9370:Math.floor(u*62)%2?0x302e2c:0xd5cdbd;
         const c=new T.Color(tone);colors.push(c.r,c.g,c.b);
         if(k<rings){const a=k*sides+side,b=k*sides+(side+1)%sides;indices.push(a,b,a+sides,b,b+sides,a+sides);}
@@ -652,15 +653,23 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       const body=mesh(parent,geo,material(0xffffff,{vertexColors:true,side:T.DoubleSide}));
       body.frustumCulled=false;
       function slither(t){
-        const lead=t*.038+n*2.8;
+        const travel=t*.031+.07*Math.sin(t*.36+n);
+        const lead=travel+n*2.8;
         for(let k=0;k<=rings;k++){
-          const u=k/rings,a=lead-u*(rattler?.25:.35),wave=a*28-t*.64;
+          const u=k/rings,a=lead-u*(rattler?.25:.35),wave=a*28-travel*15;
           const radius=8+n*3+.26*Math.sin(wave);
           const x=radius*Math.cos(a),z=radius*Math.sin(a);
           const floorY=washHeight(x,z)+.007;
           const normal=a-Math.atan2(.26*28*Math.cos(wave),radius);
           let girth=(rattler?.075:.047)*Math.min(1,(1-u)*4+.025);
-          if(u<.13)girth*=u===0?.10:u<.055?(rattler?1.28:1):.69;
+          if(u<.13){
+            const jaw=Math.sin(Math.min(1,u/.065)*Math.PI);
+            girth*=u===0?.30:.58+jaw*(rattler?.76:.42);
+          }
+          if(k===1)eyes.forEach((eye,i)=>{
+            const offset=(i?1:-1)*girth*.84;
+            eye.position.set(x+offset*Math.cos(normal),floorY+girth*1.04,z+offset*Math.sin(normal));
+          });
           for(let side=0;side<sides;side++){
             const theta=side*2*Math.PI/sides,offset=girth*Math.sin(theta);
             pos.setXYZ(k*sides+side,x+offset*Math.cos(normal),floorY+girth*.74*(1+Math.cos(theta)),z+offset*Math.sin(normal));
@@ -696,7 +705,8 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
             pose.scale.set(1,direction.length(),1);pose.quaternion.setFromUnitVectors(up,direction.normalize());
             pose.updateMatrix();legs.setMatrixAt(i*6+l,pose.matrix);
           }
-          pose.position.set(x+.205,.115,z);pose.scale.set(.7,1,.16);pose.rotation.set(.25+.13*Math.sin(i),0,.55+.09*Math.sin(t*9+i));pose.updateMatrix();leaves.setMatrixAt(i,pose.matrix);
+          const fragment=.70+.25*Math.sin(i*2.4);
+          pose.position.set(x+.205,.109+.004*Math.sin(t*12+i),z);pose.scale.set(.7*fragment,fragment,.10);pose.rotation.set(.25+.13*Math.sin(i),0,.55+.09*Math.sin(t*9+i));pose.updateMatrix();leaves.setMatrixAt(i,pose.matrix);
         }
         legs.instanceMatrix.needsUpdate=ants.instanceMatrix.needsUpdate=leaves.instanceMatrix.needsUpdate=true;
       }});
