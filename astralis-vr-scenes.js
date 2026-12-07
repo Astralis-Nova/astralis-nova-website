@@ -77,12 +77,12 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     }));
     dome.renderOrder=5;
   }
-  function ground(parent,color,roughness=.2) {
-    const geo=new T.PlaneGeometry(120,120,64,64);geo.rotateX(-Math.PI/2);
+  function ground(parent,color,roughness=.2,wash=false) {
+    const geo=new T.PlaneGeometry(120,120,wash?240:64,wash?160:64);geo.rotateX(-Math.PI/2);
     const p=geo.attributes.position,colors=[];
     for(let i=0;i<p.count;i++) {
       const x=p.getX(i),z=p.getZ(i),edge=Math.min(1,Math.max(0,(Math.abs(x)-4)/7));
-      p.setY(i,-.06+edge*roughness*(Math.sin(x*.7+z*.28)+.5*Math.cos(z*.8)));
+      p.setY(i,wash?washHeight(x,z):-.06+edge*roughness*(Math.sin(x*.7+z*.28)+.5*Math.cos(z*.8)));
       const value=.76+.14*Math.sin(x*3.17+z*4.1)*Math.cos(x*.71-z*2.3);
       colors.push(value,value,value);
     }
@@ -280,8 +280,9 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     const up=new T.Vector3(0,1,0),start=new T.Vector3(),end=new T.Vector3();
     function canePoint(id,t,out){
       const plant=Math.floor(id/11),a=plant*2.39996,r=9+plant%4*3;
-      const az=id*2.39996,reach=(.38+.13*(id%8))*t*t;
-      return out.set(Math.cos(a)*r+reach*Math.cos(az),t*(2.4+.21*(id%9)),Math.sin(a)*r+reach*Math.sin(az));
+      const az=id*2.39996+.17*Math.sin(t*4+id),reach=(.38+.13*(id%8))*t*t;
+      const baseX=plant===0?12.1:Math.cos(a)*r,baseZ=plant===0?2:Math.sin(a)*r;
+      return out.set(baseX+reach*Math.cos(az),washHeight(baseX,baseZ)+t*(2.4+.21*(id%9)),baseZ+reach*Math.sin(az));
     }
     for(let section=0;section<3;section++){
       instances(parent,new T.CylinderGeometry(.025-section*.009,.039-section*.011,1,5),material(0x68634f),154,(p,id)=>{
@@ -547,15 +548,29 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       });
     });
   }
+  function washHeight(x,z) {
+    const center=9+2*Math.sin(z*.21);
+    const offset=x-center;
+    const width=1.6+.25*Math.sin(z*.63);
+    const edge=Math.abs(offset)-width;
+    const rim=Math.exp(-Math.pow((edge-.62)/.85,2));
+    const bed=Math.max(0,Math.min(1,-edge));
+    const fade=Math.min(1,Math.max(0,(24-Math.abs(z))/5));
+    const bank=offset>0?.78:.46;
+    const erosion=.11*Math.sin(z*1.9+x*.63)+.075*Math.sin(z*3.2-x);
+    return -.06+fade*(rim*(bank+erosion)-bed*.19);
+  }
   function buildWild(parent,index) {
-    sky(parent,0x4b7795,0xe1c69e);ground(parent,0xa48e6b,.23);mountains(parent,0x847d6b);ocotillos(parent);
+    sky(parent,0x4b7795,0xe1c69e);ground(parent,0xa48e6b,.23,true);mountains(parent,0x847d6b);ocotillos(parent);
     instances(parent,new T.DodecahedronGeometry(.35,0),material(0x84755f),55,(p,i)=>{
-      const a=i*2.39996,r=5+i%9;p.position.set(Math.cos(a)*r,.06,Math.sin(a)*r);p.scale.set(1.5,.5,1);p.rotation.y=i;
+      const a=i*2.39996,r=5+i%9;const x=Math.cos(a)*r,z=Math.sin(a)*r;
+      p.position.set(x,washHeight(x,z)+.055,z);p.scale.set(1.5,.5,1);p.rotation.y=i;
     });
     // A winding gravel bed marks the dry wash beyond the deck.
     instances(parent,new T.DodecahedronGeometry(1,0),material(0x937e66),720,(p,i)=>{
       const z=(i%97)*.39-19, spread=Math.sin(i*78.23)*1.6;
-      p.position.set(9+2*Math.sin(z*.21)+spread,.08,z);
+      const x=9+2*Math.sin(z*.21)+spread;
+      p.position.set(x,washHeight(x,z)+.018,z);
       const size=.06+.09*(1+Math.sin(i*16.3));
       p.scale.set(size*1.5,size*.46,size);p.rotation.y=i;
     });
@@ -563,7 +578,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       instances(parent,new T.IcosahedronGeometry(1,1),material(tone),105,(p,i)=>{
         const z=18*Math.sin(i*13.37+band),x=9+2*Math.sin(z*.21)+(1.7+.9*Math.sin(i*3.8))*(i%2?1:-1);
         const size=.07+.19*(.5+.5*Math.cos(i*2.7+band));
-        p.position.set(x,.04,z);p.scale.set(size*1.4,size*.68,size);p.rotation.set(.2*i,i,.15*i);
+        p.position.set(x,washHeight(x,z)+size*.18,z);p.scale.set(size*1.4,size*.68,size);p.rotation.set(.2*i,i,.15*i);
       });
     }
     for(let n=0;n<2;n++){
