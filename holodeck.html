@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.97</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.98</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
 // Keep the original Edinburgh greetings available while the full set renders.
 scottyClips.set(scottyLines.help, '/audio/scotty/line-3.wav');
 scottyClips.set(scottyLines.hello, '/audio/scotty/line-0.wav');
@@ -11,7 +11,7 @@ import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.66';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.65';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.97';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.98';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -868,6 +868,9 @@ const bridgeStationPoses=new Map();
 function configureWorldDeck(id=null){
  closeScience();standFromChair(false);
  sanctuary.visible=true;
+ for(const light of landedEngineLights)light.visible=!id;
+ for(const plume of maneuveringJets)plume.visible=!id;
+ for(const {jet,core} of impulseJets){if(id)jet.visible=false;core.visible=!id;}
  scienceStations.forEach((station,index)=>{
   if(id){
    if(!bridgeStationPoses.has(station))bridgeStationPoses.set(station,station.role);
@@ -1054,7 +1057,7 @@ function exhaustPlume(radius,length,phase){
  geo.translate(0,length/2,0);geo.rotateX(Math.PI/2);
  return new T.Mesh(geo,material);
 }
-const maneuveringJets=[];
+const maneuveringJets=[],landedEngineLights=[];
 for(const side of [-1,1]){
  const x=side*6.12,z=19.4;
  const nozzle=shipMesh(new T.CylinderGeometry(.32,.23,1.1,32),metal,x,-.22,z);
@@ -1062,8 +1065,8 @@ for(const side of [-1,1]){
  const rim=shipMesh(new T.TorusGeometry(.28,.045,12,32),deckEdgeMat,x,-.22,z+.55);
  const plume=exhaustPlume(.24,1,side);
  plume.position.set(x,-.22,z+.55);sanctuary.add(plume);
- shipMesh(new T.CircleGeometry(.235,32),new T.MeshBasicMaterial({color:0xb3eaff}),x,-.22,z+.555);
- maneuveringJets.push(plume);
+ landedEngineLights.push(shipMesh(new T.CircleGeometry(.235,32),new T.MeshBasicMaterial({color:0xb3eaff}),x,-.22,z+.555));
+ landedEngineLights.push(rim);maneuveringJets.push(plume);
 }
 const exteriorBenchLayouts=[];
 for(const side of [-1,1]){
@@ -1184,14 +1187,14 @@ benchLayouts.push(...exteriorBenchLayouts);
 shipRing(1.45,1.05,.024,glowBlue,7.1,.016);
 for(const side of [-1,1]){ellipseArc(6.2,7.25,1.0,side<0?-1.35:.45,side<0?-.45:1.35,ivory,.045);}
 const exteriorHull=new T.Group();sanctuary.add(exteriorHull);
-for(const side of [-1,1]){const nacelle=new T.Mesh(new T.CapsuleGeometry(.62,4.5,6,16),metal);nacelle.rotation.x=Math.PI/2;nacelle.position.set(side*8,-.7,3.2);exteriorHull.add(nacelle);const engine=new T.Mesh(new T.CylinderGeometry(.43,.43,.13,24),glowBlue);engine.rotation.x=Math.PI/2;engine.position.set(side*8,-.7,6.0);exteriorHull.add(engine);}
+for(const side of [-1,1]){const nacelle=new T.Mesh(new T.CapsuleGeometry(.62,4.5,6,16),metal);nacelle.rotation.x=Math.PI/2;nacelle.position.set(side*8,-.7,3.2);exteriorHull.add(nacelle);const engine=new T.Mesh(new T.CylinderGeometry(.43,.43,.13,24),glowBlue);engine.rotation.x=Math.PI/2;engine.position.set(side*8,-.7,6.0);exteriorHull.add(engine);landedEngineLights.push(engine);}
 
 // Visible main impulse engines and slow local parallax, without moving the VR camera.
 const impulseJets=[];
 for(const side of [-1,1]){
  const x=side*6.9,y=.45,z=21.1;
  const pod=shipMesh(new T.CylinderGeometry(.55,.72,2.4,32),metal,x,y,z-1.2);pod.rotation.x=Math.PI/2;
- shipMesh(new T.TorusGeometry(.59,.095,16,48),deckEdgeMat,x,y,z);
+ landedEngineLights.push(shipMesh(new T.TorusGeometry(.59,.095,16,48),deckEdgeMat,x,y,z));
  const core=shipMesh(new T.CircleGeometry(.48,40),new T.MeshBasicMaterial({color:0xc7f5ff,side:T.DoubleSide,toneMapped:false}),x,y,z+.03);
  const jet=new T.Group();jet.position.set(x,y,z+.1);sanctuary.add(jet);
  jet.add(exhaustPlume(.52,2.65,side*2),exhaustPlume(.29,1.25,side*3));
@@ -1210,7 +1213,7 @@ function updateCruise(t){
  const rate=galaxyPaused?0:cruiseRates[cruiseMode];cruiseDistance+=rate*dt;
  for(let i=0;i<cruiseCount;i++){const [x,y,z,k]=cruiseSeeds[i],p=((z+cruiseDistance*k)%160)-80,o=i*6;cruisePos.set([x,y,p,x,y,p-(.10+rate*.095)],o);}
  cruiseGeo.attributes.position.needsUpdate=true;cruiseLines.material.opacity=rate===0?.08:.24;
- for(const {jet,core} of impulseJets){jet.scale.z=rate===0?.12:1+rate*.19+.07*Math.sin(t*5);jet.visible=rate>0;core.material.color.setHex(rate?0xc7f5ff:0x31526b);}
+ for(const {jet,core} of impulseJets){jet.scale.z=rate===0?.12:1+rate*.19+.07*Math.sin(t*5);jet.visible=rate>0&&!activeWorld();core.material.color.setHex(rate?0xc7f5ff:0x31526b);}
  if(shipHum&&!activeWorld()){shipHum.tones.forEach((o,i)=>o.frequency.setTargetAtTime([55,82.4,110][i]*(1+rate*.035),shipAudio.currentTime,.35));}
 }
 const sky=createStarField(T);scene.add(sky);
