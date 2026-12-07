@@ -560,8 +560,36 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     const erosion=.11*Math.sin(z*1.9+x*.63)+.075*Math.sin(z*3.2-x);
     return -.06+fade*(rim*(bank+erosion)-bed*.19);
   }
+  function desertRanges(parent) {
+    // Each ridge runs across the horizon with a broad gravel apron at its foot.
+    for (let layer=0;layer<2;layer++) {
+      const positions=[],colors=[],indices=[],segments=240;
+      const feet=[0,.22,.49,.72,.9,1],heights=[0,.10,.29,.57,.82,1];
+      const low=new T.Color(layer?0xa39692:0xae9173);
+      const high=new T.Color(layer?0x968a92:0x836d60);
+      for(let i=0;i<=segments;i++){
+        const a=2*Math.PI*i/segments,b=a+layer*1.3;
+        const crest=8+3.8*Math.cos(3*b)+2.6*Math.sin(5*b)+1.8*Math.cos(11*b)+.9*Math.sin(29*b);
+        for(let j=0;j<feet.length;j++){
+          const t=feet[j],spur=Math.sin(17*b+.9*t)+.45*Math.sin(37*b-t);
+          const r=34+layer*31+t*(18+4*Math.sin(4*b))+spur*(3-2*t);
+          positions.push(r*Math.cos(a),-1+heights[j]*(crest+layer*6),r*Math.sin(a));
+          const c=low.clone().lerp(high,t).multiplyScalar(1+.065*spur*t);
+          colors.push(c.r,c.g,c.b);
+          if(i<segments&&j<feet.length-1){
+            const k=i*feet.length+j,l=k+feet.length;
+            indices.push(k,l,k+1,l,l+1,k+1);
+          }
+        }
+      }
+      const geo=new T.BufferGeometry();
+      geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+      geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+      mesh(parent,geo,material(0xffffff,{vertexColors:true}));
+    }
+  }
   function buildWild(parent,index) {
-    sky(parent,0x4b7795,0xe1c69e);ground(parent,0xa48e6b,.23,true);mountains(parent,0x847d6b);ocotillos(parent);
+    sky(parent,0x4b7795,0xe1c69e);ground(parent,0xa48e6b,.23,true);desertRanges(parent);ocotillos(parent);
     instances(parent,new T.DodecahedronGeometry(.35,0),material(0x84755f),55,(p,i)=>{
       const a=i*2.39996,r=5+i%9;const x=Math.cos(a)*r,z=Math.sin(a)*r;
       p.position.set(x,washHeight(x,z)+.055,z);p.scale.set(1.5,.5,1);p.rotation.y=i;
@@ -589,7 +617,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         positions.push(0,0,0);
         const dorsal=Math.cos(theta),diamond=Math.abs((u*12)%1-.5)*2+(1-dorsal)*.83;
         let tone=dorsal<-.3?0xb3a184:rattler?(diamond<.53?0x655445:diamond<.75?0xc0ac8b:0x94816a):(diamond<.78?0x584b37:0xb69d70);
-        if(rattler&&u>.79)tone=u>.94?0xad9370:Math.floor(u*62)%2?0x483f38:0xc6ba9d;
+        if(rattler&&u>.79)tone=u>.94?0xad9370:Math.floor(u*62)%2?0x302e2c:0xd5cdbd;
         const c=new T.Color(tone);colors.push(c.r,c.g,c.b);
         if(k<rings){const a=k*sides+side,b=k*sides+(side+1)%sides;indices.push(a,b,a+sides,b,b+sides,a+sides);}
       }
@@ -604,12 +632,13 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
           const u=k/rings,a=lead-u*(rattler?.25:.35),wave=a*19-t*.48;
           const radius=8+n*3+.26*Math.sin(wave);
           const x=radius*Math.cos(a),z=radius*Math.sin(a);
+          const floorY=washHeight(x,z)+.007;
           const normal=a-Math.atan2(.26*19*Math.cos(wave),radius);
           let girth=(rattler?.092:.066)*Math.min(1,(1-u)*4+.025);
           if(u<.13)girth*=u===0?.10:u<.055?(rattler?1.28:1):.69;
           for(let side=0;side<sides;side++){
             const theta=side*2*Math.PI/sides,offset=girth*Math.sin(theta);
-            pos.setXYZ(k*sides+side,x+offset*Math.cos(normal),.10+girth*.74*Math.cos(theta),z+offset*Math.sin(normal));
+            pos.setXYZ(k*sides+side,x+offset*Math.cos(normal),floorY+girth*.74*(1+Math.cos(theta)),z+offset*Math.sin(normal));
           }
         }
         pos.needsUpdate=true;geo.computeVertexNormals();
