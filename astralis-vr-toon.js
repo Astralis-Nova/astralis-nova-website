@@ -17,10 +17,11 @@ export function buildSaguaros(T,parent,sites,material) {
     const {x,z,h}=sites[i],radius=h*.078;pose.rotation.set(0,0,0);pose.position.set(x,h*.5,z);pose.scale.set(radius,h/3,radius);
     pose.updateMatrix();trunks.setMatrixAt(i,pose.matrix);
     for(let side=0;side<2;side++){
-      const sign=side?1:-1,y=h*(side ? .53 : .39),height=h*(side ? .85 : .7),index=i*2+side;
-      pose.position.set(x+sign*radius*.7,y,z);pose.rotation.set(0,side?0:Math.PI,0);pose.scale.setScalar(height);
+      const az=sites[i].azimuth||0,sign=side?1:-1,y=h*(side ? .53 : .39),height=h*(side ? .85 : .7),index=i*2+side;
+      const visible=side<(sites[i].arms??2),dx=sign*Math.cos(az),dz=-sign*Math.sin(az);
+      pose.position.set(x+dx*radius*.7,y,z+dz*radius*.7);pose.rotation.set(0,az+(side?0:Math.PI),0);pose.scale.setScalar(visible?height:0);
       pose.updateMatrix();arms.setMatrixAt(index,pose.matrix);
-      pose.position.set(x+sign*(radius*.7+.27*height),y+.42*height,z);pose.rotation.set(0,0,0);
+      pose.position.set(x+dx*(radius*.7+.27*height),y+.42*height,z+dz*(radius*.7+.27*height));pose.rotation.set(0,0,0);
       pose.updateMatrix();tips.setMatrixAt(index,pose.matrix);
     }
   }
