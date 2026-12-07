@@ -1,4 +1,4 @@
-import {buildSaguaros} from './astralis-vr-toon.js?v=036.1.38';
+import {buildSaguaros} from './astralis-vr-toon.js?v=036.1.100';
 import {regionFor,canWalkRegion} from './astralis-vr-worlds.js?v=032.2';
 
 // Scene adapters own content and GPU resources. Holodeck owns the XR session,
@@ -596,7 +596,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     for(let i=0;i<27;i++){
       const angle=i*2.4+.14*Math.sin(i*5),radius=21+8*Math.sin(i*3.8);
       const x=radius*Math.cos(angle),z=radius*Math.sin(angle);
-      if(Math.abs(x-9-2*Math.sin(z*.21))>4)sites.push({x,z,h:2.4+2.1*(1+Math.sin(i*7.3))});
+      if(Math.abs(x-9-2*Math.sin(z*.21))>4)sites.push({x,z,azimuth:i*2.39996,arms:i%6===0?0:i%3===0?1:2,h:2.4+2.1*(1+Math.sin(i*7.3))});
     }
     buildSaguaros(T,grove,sites,material(0x586b42));
     instances(parent,new T.SphereGeometry(1,12,10),material(0x778359),sites.length*5,(p,i)=>{
@@ -653,13 +653,14 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       const body=mesh(parent,geo,material(0xffffff,{vertexColors:true,side:T.DoubleSide}));
       body.frustumCulled=false;
       function slither(t){
-        const travel=t*.031+.07*Math.sin(t*.36+n);
+        const travel=t*(rattler?.05:.034)+.026*Math.sin(t*.48+n);
         const lead=travel+n*2.8;
         for(let k=0;k<=rings;k++){
-          const u=k/rings,a=lead-u*(rattler?.25:.35),wave=a*28-travel*15;
-          const radius=8+n*3+.26*Math.sin(wave);
+          const u=k/rings,a=lead-u*(rattler?.25:.35),wave=a*28-travel*15+.28*Math.sin(t*1.6-u*5);
+          const tail=rattler?Math.max(0,(u-.83)/.17):0;
+          const radius=8+n*3+.26*Math.sin(wave)+tail*.019*Math.sin(t*24);
           const x=radius*Math.cos(a),z=radius*Math.sin(a);
-          const floorY=washHeight(x,z)+.007;
+          const floorY=washHeight(x,z)+.007+tail*.045;
           const normal=a-Math.atan2(.26*28*Math.cos(wave),radius);
           let girth=(rattler?.075:.047)*Math.min(1,(1-u)*4+.025);
           if(u<.13){
@@ -682,8 +683,10 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     {
 
       // Enlarged illustrative workers; the source log keeps species identification tentative.
-      const antGroup=new T.Group();parent.add(antGroup);
+      const antGroup=new T.Group();antGroup.scale.setScalar(.72);antGroup.position.set(0,-.06,-.56);parent.add(antGroup);
       const ants=new T.InstancedMesh(new T.SphereGeometry(.065,7,5),material(0x342f29),36*3);
+      const antEyes=new T.InstancedMesh(new T.SphereGeometry(.013,6,4),material(0x15120f),72);
+      antEyes.frustumCulled=false;antGroup.add(antEyes);
       const leaves=new T.InstancedMesh(new T.SphereGeometry(.061,7,4),material(0x78934f),36);
       ants.instanceMatrix.setUsage(T.DynamicDrawUsage);leaves.instanceMatrix.setUsage(T.DynamicDrawUsage);
       ants.frustumCulled=leaves.frustumCulled=false;antGroup.add(ants,leaves);
@@ -697,6 +700,11 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
             pose.position.set(x+body*.075,.08+Math.sin(t*14+i)*.008,z);pose.rotation.set(0,0,0);pose.scale.set(body===0?1.24:body===1?.72:.87,body===1?.47:.66,body===1?.55:.82);
             pose.updateMatrix();ants.setMatrixAt(i*3+body,pose.matrix);
           }
+          for(let side=0;side<2;side++){
+            pose.position.set(x+.17,.099+Math.sin(t*14+i)*.008,z+(side?1:-1)*.043);
+            pose.rotation.set(0,0,0);pose.scale.setScalar(1);pose.updateMatrix();antEyes.setMatrixAt(i*2+side,pose.matrix);
+          }
+          antEyes.instanceMatrix.needsUpdate=true;
           for(let l=0;l<6;l++){
             const side=l%2?1:-1,row=Math.floor(l/2)-1;
             legStart.set(x+.075+row*.026,.079,z+side*.023);
@@ -722,7 +730,9 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         cricket.position.set(5*Math.sin(angle),.05+.24*arc,-7+2.5*Math.cos(angle));
         const crouch=phase>1.42&&phase<1.65?(phase-1.42)/.23:0;
         cricket.scale.set(.24,.28*(1-.18*crouch),1);
-        cricket.material.rotation=.10*arc*(1-2*flight);
+        const landing=Math.max(0,1-Math.abs(phase-2.21)/.08);
+        cricket.scale.y*=1-.12*landing+.015*Math.sin(t*5);
+        cricket.material.rotation=.16*arc*(1-2*flight)+.025*Math.sin(t*6);
       }});
     }
   }
