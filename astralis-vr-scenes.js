@@ -1,3 +1,4 @@
+import {buildSaguaros} from './astralis-vr-toon.js?v=036.1.38';
 import {regionFor,canWalkRegion} from './astralis-vr-worlds.js?v=032.2';
 
 // Scene adapters own content and GPU resources. Holodeck owns the XR session,
@@ -280,9 +281,10 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     const up=new T.Vector3(0,1,0),start=new T.Vector3(),end=new T.Vector3();
     function canePoint(id,t,out){
       const plant=Math.floor(id/11),a=plant*2.39996,r=9+plant%4*3;
-      const az=id*2.39996+.17*Math.sin(t*4+id),reach=(.38+.13*(id%8))*t*t;
+      const vigor=.76+.29*Math.sin(plant*4.13);
+      const az=id*2.39996+.17*Math.sin(t*4+id),reach=(.38+.13*(id%8))*(1+.44*Math.sin(plant*2.73))*t*t;
       const baseX=plant===0?12.1:Math.cos(a)*r,baseZ=plant===0?2:Math.sin(a)*r;
-      return out.set(baseX+reach*Math.cos(az),washHeight(baseX,baseZ)+t*(2.4+.21*(id%9)),baseZ+reach*Math.sin(az));
+      return out.set(baseX+reach*Math.cos(az)+.36*t*t*Math.sin(plant*1.7),washHeight(baseX,baseZ)+t*vigor*(2.4+.21*(id%9)),baseZ+reach*Math.sin(az));
     }
     for(let section=0;section<3;section++){
       instances(parent,new T.CylinderGeometry(.025-section*.009,.039-section*.011,1,5),material(0x68634f),154,(p,id)=>{
@@ -588,11 +590,27 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       mesh(parent,geo,material(0xffffff,{vertexColors:true}));
     }
   }
+  function desertPlants(parent) {
+    const grove=new T.Group();parent.add(grove);grove.position.y=-.06;
+    const sites=[];
+    for(let i=0;i<27;i++){
+      const angle=i*2.4+.14*Math.sin(i*5),radius=21+8*Math.sin(i*3.8);
+      const x=radius*Math.cos(angle),z=radius*Math.sin(angle);
+      if(Math.abs(x-9-2*Math.sin(z*.21))>4)sites.push({x,z,h:2.4+2.1*(1+Math.sin(i*7.3))});
+    }
+    buildSaguaros(T,grove,sites,material(0x586b42));
+    instances(parent,new T.SphereGeometry(1,12,10),material(0x778359),sites.length*5,(p,i)=>{
+      const site=sites[Math.floor(i/5)],pad=i%5,x=site.x+1.7,z=site.z+.9;
+      const angle=i*2.4,r=pad?.18:0;
+      p.position.set(x+r*Math.cos(angle),washHeight(x,z)+(pad?.49:.21),z+r*Math.sin(angle));
+      p.rotation.set(.12*Math.cos(i),angle,pad?.48:0);p.scale.set(.18,.30,.052);
+    });
+  }
   function buildWild(parent,index) {
-    sky(parent,0x4b7795,0xe1c69e);ground(parent,0xa48e6b,.23,true);desertRanges(parent);ocotillos(parent);
+    sky(parent,0x4b7795,0xe1c69e);ground(parent,0xa48e6b,.23,true);desertRanges(parent);ocotillos(parent);desertPlants(parent);
     instances(parent,new T.DodecahedronGeometry(.35,0),material(0x84755f),55,(p,i)=>{
       const a=i*2.39996,r=5+i%9;const x=Math.cos(a)*r,z=Math.sin(a)*r;
-      p.position.set(x,washHeight(x,z)+.055,z);p.scale.set(1.5,.5,1);p.rotation.y=i;
+      p.position.set(x,washHeight(x,z)+.055,z);p.scale.set(1.15+.62*Math.sin(i*4),.55+.23*Math.cos(i*3),.88+.32*Math.sin(i*7));p.rotation.set(.14*Math.sin(i),i,.17*Math.cos(i));
     });
     // A winding gravel bed marks the dry wash beyond the deck.
     instances(parent,new T.DodecahedronGeometry(1,0),material(0x937e66),720,(p,i)=>{
@@ -603,7 +621,14 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       p.scale.set(size*1.5,size*.46,size);p.rotation.y=i;
     });
     for(const [band,tone] of [0x817b70,0x776359,0x8d8071,0x696e66].entries()){
-      instances(parent,new T.IcosahedronGeometry(1,1),material(tone),105,(p,i)=>{
+      const stone=new T.IcosahedronGeometry(1,1),vertices=stone.attributes.position;
+      for(let v=0;v<vertices.count;v++){
+        const x=vertices.getX(v),y=vertices.getY(v),z=vertices.getZ(v);
+        const fracture=.92+.16*Math.sin(3*x+band)*Math.cos(4*z-y);
+        vertices.setXYZ(v,x*fracture+.12*y,Math.min(.72,y*fracture),z*fracture);
+      }
+      stone.computeVertexNormals();
+      instances(parent,stone,material(tone),105,(p,i)=>{
         const z=18*Math.sin(i*13.37+band),x=9+2*Math.sin(z*.21)+(1.7+.9*Math.sin(i*3.8))*(i%2?1:-1);
         const size=.07+.19*(.5+.5*Math.cos(i*2.7+band));
         p.position.set(x,washHeight(x,z)+size*.18,z);p.scale.set(size*1.4,size*.68,size);p.rotation.set(.2*i,i,.15*i);
@@ -629,12 +654,12 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       function slither(t){
         const lead=t*.038+n*2.8;
         for(let k=0;k<=rings;k++){
-          const u=k/rings,a=lead-u*(rattler?.25:.35),wave=a*19-t*.48;
+          const u=k/rings,a=lead-u*(rattler?.25:.35),wave=a*28-t*.64;
           const radius=8+n*3+.26*Math.sin(wave);
           const x=radius*Math.cos(a),z=radius*Math.sin(a);
           const floorY=washHeight(x,z)+.007;
-          const normal=a-Math.atan2(.26*19*Math.cos(wave),radius);
-          let girth=(rattler?.092:.066)*Math.min(1,(1-u)*4+.025);
+          const normal=a-Math.atan2(.26*28*Math.cos(wave),radius);
+          let girth=(rattler?.075:.047)*Math.min(1,(1-u)*4+.025);
           if(u<.13)girth*=u===0?.10:u<.055?(rattler?1.28:1):.69;
           for(let side=0;side<sides;side++){
             const theta=side*2*Math.PI/sides,offset=girth*Math.sin(theta);
@@ -650,7 +675,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       // Enlarged illustrative workers; the source log keeps species identification tentative.
       const antGroup=new T.Group();parent.add(antGroup);
       const ants=new T.InstancedMesh(new T.SphereGeometry(.065,7,5),material(0x342f29),36*3);
-      const leaves=new T.InstancedMesh(new T.SphereGeometry(.12,6,4),material(0x78934f),36);
+      const leaves=new T.InstancedMesh(new T.SphereGeometry(.061,7,4),material(0x78934f),36);
       ants.instanceMatrix.setUsage(T.DynamicDrawUsage);leaves.instanceMatrix.setUsage(T.DynamicDrawUsage);
       ants.frustumCulled=leaves.frustumCulled=false;antGroup.add(ants,leaves);
       const legs=new T.InstancedMesh(new T.CylinderGeometry(.009,.006,1,4),material(0x332820),36*6);
@@ -666,12 +691,12 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
           for(let l=0;l<6;l++){
             const side=l%2?1:-1,row=Math.floor(l/2)-1;
             legStart.set(x+.075+row*.026,.079,z+side*.023);
-            legEnd.set(x+.075+row*.098+.029*Math.sin(t*12+i+l*Math.PI),.012,z+side*.113);
+            legEnd.set(x+.075+row*.098+.029*Math.sin(t*12+i+(row+Number(side>0))*Math.PI),.012,z+side*.113);
             direction.subVectors(legEnd,legStart);pose.position.copy(legStart).lerp(legEnd,.5);
             pose.scale.set(1,direction.length(),1);pose.quaternion.setFromUnitVectors(up,direction.normalize());
             pose.updateMatrix();legs.setMatrixAt(i*6+l,pose.matrix);
           }
-          pose.position.set(x+.19,.17,z);pose.scale.set(.7,1,.16);pose.rotation.set(.3,0,.55);pose.updateMatrix();leaves.setMatrixAt(i,pose.matrix);
+          pose.position.set(x+.205,.115,z);pose.scale.set(.7,1,.16);pose.rotation.set(.25+.13*Math.sin(i),0,.55+.09*Math.sin(t*9+i));pose.updateMatrix();leaves.setMatrixAt(i,pose.matrix);
         }
         legs.instanceMatrix.needsUpdate=ants.instanceMatrix.needsUpdate=leaves.instanceMatrix.needsUpdate=true;
       }});
