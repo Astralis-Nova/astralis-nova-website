@@ -2427,7 +2427,8 @@ function scienceAction(action){
   currentRole=station?.role||'Deep Space Signals';
   paint(scienceHeader,(station?station.id:'NEXUS')+' • '+currentRole.toUpperCase(),'#53caff','text');
   // Project directly into the viewer's sightline, not behind the station.
-  sciencePanel.position.copy(eye).addScaledVector(forward,renderer.xr.isPresenting?2.2:Math.max(2.6,2.4*innerHeight/innerWidth));sciencePanel.position.y+=.18;sciencePanel.lookAt(eye);sciencePanel.visible=true;if(worldStation)paintWorldStation();else setupRole();sciencePanel.updateMatrixWorld(true);
+  sciencePanel.position.copy(eye).addScaledVector(forward,renderer.xr.isPresenting?2.2:Math.max(2.6,2.4*innerHeight/innerWidth));const wildFieldLogInVR=renderer.xr.isPresenting && activeWorld()?.id==='wild' && station?.id==='SC1';
+  sciencePanel.position.y+=wildFieldLogInVR ? .53 : .18;sciencePanel.lookAt(eye);sciencePanel.visible=true;if(worldStation)paintWorldStation();else setupRole();sciencePanel.updateMatrixWorld(true);
  }
  
  
