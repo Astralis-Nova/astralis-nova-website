@@ -147,8 +147,8 @@ const worldStationCatalog={
    "Ant Behavior",
    [
     "Ocotillo harvest",
-    "Explore the illustrative leaf-carrying ants. Their species remains unconfirmed.",
-    0
+    "Watch the original backyard footage of ants harvesting ocotillo leaves.",
+    "#ocotillo-field-video"
    ],
    [
     "Ant jobs",
@@ -1927,14 +1927,44 @@ function getCaptureLibrary(){
  .then(module=>module.default).catch(error=>{captureLibrary=null;throw error});
  return captureLibrary;
 }
+let readerVideo=null,readerVideoTexture=null;
+function stopReaderVideo(){
+ if(!readerVideo)return;
+ readerVideo.pause();readerVideo=null;readerVideoTexture.dispose();readerVideoTexture=null;
+ pageSurface.material.map=pageTexture;pageSurface.material.needsUpdate=true;
+}
+async function selectReaderPoint(uv){
+ if(readerVideo){stopReaderVideo();renderPage();return;}
+ if(!uv||!pageFrame||!pageTexture)return;
+ const doc=pageFrame.contentDocument;
+ const el=doc.elementFromPoint(Math.min(999,uv.x*1000),Math.min(719,(1-uv.y)*720));
+ const control=el?.closest('a[href],button,summary,video');
+ if(!control)return;
+ const video=control.matches('video')?control:doc.getElementById(control.dataset.fullscreen||'');
+ if(video?.tagName==='VIDEO'){
+  readerVideo=video;readerVideoTexture=new T.VideoTexture(video);
+  readerVideoTexture.colorSpace=T.SRGBColorSpace;
+  pageSurface.material.map=readerVideoTexture;pageSurface.material.needsUpdate=true;
+  try{await video.play();}catch{if(readerVideo===video)stopReaderVideo();}
+  return;
+ }
+ if(control.matches('a')){
+  const url=new URL(control.href,doc.baseURI);
+  if(url.origin!==location.origin){speakNova('Use Open Live Site for external links.');return;}
+  if(url.pathname==='/holodeck.html'){closePage();return;}
+  openPage(url.pathname+url.search+url.hash);return;
+ }
+ control.click();renderPage();
+}
 function closePage(){
+ stopReaderVideo();
  ++pageSerial;clearTimeout(pageTimer);pageBusy=false;pageGroup.visible=false;
  pageFrame?.remove();pageFrame=null;
  pageSurface.material.map=null;pageSurface.material.needsUpdate=true;
  pageTexture?.dispose();pageTexture=null;
 }
 async function renderPage(){
- if(!pageFrame||pageBusy)return;
+ if(!pageFrame||pageBusy||readerVideo)return;
  const serial=pageSerial;pageBusy=true;
  try{
   const frame=pageFrame,win=frame.contentWindow,doc=frame.contentDocument;
@@ -1982,6 +2012,7 @@ async function pageAction(action){
   return;
  }
  if(action==='back'){closePage();showNexus(true);return;}
+ stopReaderVideo();
  pageFrame?.contentWindow.scrollBy({top:action==='up'?-570:570,behavior:'instant'});
  clearTimeout(pageTimer);renderPage();
 }
@@ -2523,7 +2554,7 @@ function scienceAction(action){
    else{if(onToon)switchToon(false);else switchNativeWorld(null);placeWithHeight([2.8,0,17]);}
  }
 
- function activeTargets(){const modal=layoutReportPanel.visible?layoutReportTargets:layoutPanel.visible?layoutTargets.filter(m=>m.visible):sciencePanel.visible?scienceTargets.filter(m=>m.visible&&(m!==scienceRadar||currentRole==='Stellar Cartography')):musicPanel.visible?musicTargets.filter(m=>m.visible):pageGroup.visible?pageControls:orbPrompt.visible?promptButtons:nexus.visible?nexusTargets.filter(m=>m.visible):null;if((orbPrompt.visible&&modal===promptButtons)||(nexus.visible&&modal&&!layoutReportPanel.visible&&!layoutPanel.visible&&!sciencePanel.visible&&!musicPanel.visible&&!pageGroup.visible&&!orbPrompt.visible))return modal;if(modal)return nova.visible?[...modal,novaHit]:modal;const padControls=transporter.visible?[scottyCore]:[];return (onToon||nativeWorld)?[...padControls,novaHit,...targets.filter(m=>(sanctuary.visible&&(m.userData.airlockDoor||m.userData.musicConsole))||Number.isInteger(m.userData.scienceStation)||Number.isInteger(m.userData.seatIndex)),...(nativeWorld?.exhibits||[])]:[...padControls,...targets,...benchLayouts.map(st=>st.hit),...finderHitTargets];}
+ function activeTargets(){const modal=layoutReportPanel.visible?layoutReportTargets:layoutPanel.visible?layoutTargets.filter(m=>m.visible):sciencePanel.visible?scienceTargets.filter(m=>m.visible&&(m!==scienceRadar||currentRole==='Stellar Cartography')):musicPanel.visible?musicTargets.filter(m=>m.visible):pageGroup.visible?(pageSurface.visible?[...pageControls,pageSurface]:pageControls):orbPrompt.visible?promptButtons:nexus.visible?nexusTargets.filter(m=>m.visible):null;if((orbPrompt.visible&&modal===promptButtons)||(nexus.visible&&modal&&!layoutReportPanel.visible&&!layoutPanel.visible&&!sciencePanel.visible&&!musicPanel.visible&&!pageGroup.visible&&!orbPrompt.visible))return modal;if(modal)return nova.visible?[...modal,novaHit]:modal;const padControls=transporter.visible?[scottyCore]:[];return (onToon||nativeWorld)?[...padControls,novaHit,...targets.filter(m=>(sanctuary.visible&&(m.userData.airlockDoor||m.userData.musicConsole))||Number.isInteger(m.userData.scienceStation)||Number.isInteger(m.userData.seatIndex)),...(nativeWorld?.exhibits||[])]:[...padControls,...targets,...benchLayouts.map(st=>st.hit),...finderHitTargets];}
 const orbPrompt=new T.Group();scene.add(orbPrompt);orbPrompt.visible=false;
 const promptButtons=[];
 function promptTile(w,h,x,y,action,caption){
@@ -2786,6 +2817,7 @@ function sitAtChair(st,benchLocalX=0){if(!st||(activeWorld()&&!scienceStations.i
 const desired=isBench&&!st.exterior?forward:new T.Vector3(0,0,-1).applyQuaternion(seat.getWorldQuaternion(new T.Quaternion()));const angle=Math.atan2(-desired.x,-desired.z)-Math.atan2(-forward.x,-forward.z);seatedState={station:st,position:rig.position.clone(),rotation:rig.rotation.clone(),height};seatStickDirection=0;seatStickNext=0;rig.rotation.y+=angle;rig.updateMatrixWorld(true);const movedEye=currentView().getWorldPosition(new T.Vector3());rig.position.add(chairPoint.sub(movedEye));rig.updateMatrixWorld(true);refreshHeight();speakNova('Seated at '+st.id+'. Push the right stick up or down to adjust seat height. Move the left stick to stand.');}
 function activate(){
  const hit=ray.intersectObjects(activeTargets())[0];if(!hit)return;
+ if(hit.object===pageSurface){selectReaderPoint(hit.uv);return;}
  const data=hit.object.userData;
  if(data.scotty){
   unlockVoiceAudio();
