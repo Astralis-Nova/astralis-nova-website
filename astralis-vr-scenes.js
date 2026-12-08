@@ -635,14 +635,14 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       });
     }
     for(let n=0;n<2;n++){
-      const rings=52,sides=12,positions=[],colors=[],indices=[];
+      const rings=n===0?96:52,sides=12,positions=[],colors=[],indices=[];
       const rattler=n===0;
       const eyes=[-1,1].map(()=>mesh(parent,new T.SphereGeometry(rattler?.008:.006,8,6),material(0x211e17)));
       for(let k=0;k<=rings;k++)for(let side=0;side<sides;side++){
         const u=k/rings,theta=side*2*Math.PI/sides;
         positions.push(0,0,0);
         const dorsal=Math.cos(theta),diamond=Math.abs((u*12)%1-.5)*2+(1-dorsal)*.83;
-        let tone=dorsal<-.3?0xb3a184:rattler?(diamond<.53?0x655445:diamond<.75?0xc0ac8b:0x94816a):(diamond<.78?0x39372d:0x958d72);
+        let tone=dorsal<-.3?0xb3a184:rattler?(diamond<.53?0x4b3e33:diamond<.72?0xc4b399:0x8e8070):(diamond<.78?0x39372d:0x958d72);
         if(rattler&&u>.79)tone=u>.94?0xad9370:Math.floor(u*62)%2?0x302e2c:0xd5cdbd;
         const c=new T.Color(tone);colors.push(c.r,c.g,c.b);
         if(k<rings){const a=k*sides+side,b=k*sides+(side+1)%sides;indices.push(a,b,a+sides,b,b+sides,a+sides);}
@@ -658,16 +658,18 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         for(let k=0;k<=rings;k++){
           const u=k/rings,a=lead-u*(rattler?.25:.35),wave=a*28-travel*15+.28*Math.sin(t*1.6-u*5);
           const tail=rattler?Math.max(0,(u-.83)/.17):0;
-          const radius=8+n*3+.26*Math.sin(wave)+tail*.019*Math.sin(t*24);
+          const amplitude=rattler?.34+.055*Math.sin(a*11):.26;
+          const radius=8+n*3+amplitude*Math.sin(wave)+tail*.019*Math.sin(t*24);
           const x=radius*Math.cos(a),z=radius*Math.sin(a);
           const floorY=washHeight(x,z)+.007+tail*.045;
-          const normal=a-Math.atan2(.26*28*Math.cos(wave),radius);
+          const normal=a-Math.atan2(amplitude*28*Math.cos(wave)+(rattler?.605*Math.cos(a*11)*Math.sin(wave):0),radius);
           let girth=(rattler?.075:.047)*Math.min(1,(1-u)*4+.025);
           if(u<.13){
             const jaw=Math.sin(Math.min(1,u/.065)*Math.PI);
             girth*=u===0?.30:.58+jaw*(rattler?.76:.42);
           }
-          if(k===1)eyes.forEach((eye,i)=>{
+          if(rattler&&u>.94)girth=.008+.013*(1-(u-.94)/.06)+.005*Math.cos((u-.94)*Math.PI*160);
+          if(k===(rattler?2:1))eyes.forEach((eye,i)=>{
             const offset=(i?1:-1)*girth*.84;
             eye.position.set(x+offset*Math.cos(normal),floorY+girth*1.04,z+offset*Math.sin(normal));
           });
@@ -683,7 +685,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     {
 
       // Enlarged illustrative workers; the source log keeps species identification tentative.
-      const antGroup=new T.Group();antGroup.scale.setScalar(.72);antGroup.position.set(0,-.06,-.56);parent.add(antGroup);
+      const antGroup=new T.Group();antGroup.scale.setScalar(.52);antGroup.position.set(0,-.035,-.56);parent.add(antGroup);
       const ants=new T.InstancedMesh(new T.SphereGeometry(.065,7,5),material(0x342f29),36*3);
       const antEyes=new T.InstancedMesh(new T.SphereGeometry(.013,6,4),material(0x15120f),72);
       antEyes.frustumCulled=false;antGroup.add(antEyes);
@@ -708,7 +710,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
           for(let l=0;l<6;l++){
             const side=l%2?1:-1,row=Math.floor(l/2)-1;
             legStart.set(x+.075+row*.026,.079,z+side*.023);
-            legEnd.set(x+.075+row*.098+.029*Math.sin(t*12+i+(row+Number(side>0))*Math.PI),.012,z+side*.113);
+            legEnd.set(x+.075+row*.098+.029*Math.sin(t*12+i+(row+Number(side>0))*Math.PI),.012+.019*Math.max(0,Math.cos(t*12+i+(row+Number(side>0))*Math.PI)),z+side*.113);
             direction.subVectors(legEnd,legStart);pose.position.copy(legStart).lerp(legEnd,.5);
             pose.scale.set(1,direction.length(),1);pose.quaternion.setFromUnitVectors(up,direction.normalize());
             pose.updateMatrix();legs.setMatrixAt(i*6+l,pose.matrix);
