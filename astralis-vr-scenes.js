@@ -299,23 +299,41 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         box(parent,6,.12,.19,marble,3,.91,z);
         for(let x=.15;x<6;x+=.48)mesh(parent,new T.CylinderGeometry(.085,.11,.78,8),marble,x,.46,z);
       }
-      // The river leads to the illuminated gateway in the original garden.
-      const gateZ=-13;
-      for(const side of [-1,1]){
-        const x=3+side*2;
-        box(parent,.46,4,.85,marble,x,2,gateZ);
-        for(let n=0;n<4;n++){
-          const tx=x+side*(1.7+n*1.8),height=7-n*.8;
-          box(parent,1.7,height,2.7,marble,tx,height/2,gateZ-3);
-          mesh(parent,new T.ConeGeometry(.94,2.4,8),gold,tx,height+1.2,gateZ-3);
+      // An extruded pointed arcade leaves a real opening through each bay.
+      const archShape=new T.Shape();
+      archShape.moveTo(-1.18,0);archShape.lineTo(-1,0);archShape.lineTo(-1,1.45);
+      archShape.quadraticCurveTo(-.94,2.03,0,2.65);
+      archShape.quadraticCurveTo(.94,2.03,1,1.45);
+      archShape.lineTo(1,0);archShape.lineTo(1.18,0);archShape.lineTo(1.18,1.45);
+      archShape.quadraticCurveTo(1.13,2.2,0,2.9);
+      archShape.quadraticCurveTo(-1.13,2.2,-1.18,1.45);archShape.closePath();
+      const archGeo=new T.ExtrudeGeometry(archShape,{depth:.48,bevelEnabled:true,bevelSegments:2,bevelSize:.035,bevelThickness:.035,curveSegments:10});
+      const bays=[];
+      for(let layer=0;layer<3;layer++)bays.push([3,-13-layer*.9,2.05-layer*.12,2.65-layer*.16,0,0]);
+      for(const side of [-1,1])for(let n=0;n<6;n++){
+        bays.push([3+side*(3.55+n*2.38),-15-n*.55,1,1.35,0,0]);
+      }
+      for(const [x,z,r,h] of [[-9,-3,2.7,4.1],[11,-10,2,3.2]]){
+        for(let n=0;n<8;n++){
+          const a=(n+.5)*Math.PI/4;
+          bays.push([x+r*.924*Math.cos(a),z+r*.924*Math.sin(a),r*.383,h/2.95,Math.PI/2-a,0]);
         }
       }
-      mesh(parent,new T.TorusGeometry(2,.24,8,32,Math.PI),lightStone,3,4,gateZ);
-      // Receding tiers let the gate reveal different towers as the visitor moves.
-      for(const [x,z,r,h] of [[3,-30,5,15],[-4,-25,2.5,10],[10,-25,2.5,10],[-12,-34,3,9],[18,-34,3,9]]){
-        mesh(parent,new T.CylinderGeometry(r*.83,r,h,12),marble,x,h/2,z);
-        mesh(parent,new T.ConeGeometry(r*.95,h*.61,12),gold,x,h*1.305,z);
-      }
+      instances(parent,archGeo,lightStone,bays.length,(p,i)=>{
+        const [x,z,w,h,angle,y]=bays[i];p.position.set(x,y,z);p.rotation.y=angle;p.scale.set(w,h,.85);
+      });
+      const towers=[[3,-30,4.4,18],[-4,-25,2.1,12],[10,-25,2.1,12],[-12,-34,2.6,10],[18,-34,2.6,10]];
+      const profile=[[1,0],[1,.06],[.86,.08],[.83,.54],[.92,.55],[.92,.59],[.72,.61],[.64,.9],[.73,.93],[.73,1]];
+      const towerGeo=new T.LatheGeometry(profile.map(([radius,y])=>new T.Vector2(radius,y)),16);
+      instances(parent,towerGeo,marble,towers.length,(p,i)=>{
+        const [x,z,r,h]=towers[i];p.position.set(x,0,z);p.scale.set(r,h,r);
+      });
+      instances(parent,new T.ConeGeometry(1,1,12),gold,towers.length*9,(p,i)=>{
+        const [x,z,r,h]=towers[Math.floor(i/9)],n=i%9,a=n*Math.PI/4;
+        const reach=n?r*.79:0,spire=n?h*.24:h*.51;
+        p.position.set(x+reach*Math.cos(a),(n?h*.91:h)+spire/2,z+reach*Math.sin(a));
+        p.scale.setScalar(n?r*.16:r*.72);p.scale.y=spire;
+      });
       const cliffs=material(0x736f60,{roughness:.96});
       instances(parent,new T.IcosahedronGeometry(1,1),cliffs,46,(p,i)=>{
         const side=i%2?1:-1,step=Math.floor(i/2);
