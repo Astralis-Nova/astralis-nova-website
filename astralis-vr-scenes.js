@@ -269,7 +269,14 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
           }`
       });
       mesh(parent,new T.SphereGeometry(132,48,24),nightSky).renderOrder=-2;
-      projectedScenery(parent,world.regions[index].art);
+      mountains(parent,0x817a8b);
+      const islandStone=material(0x81766b),islandGrass=material(0x788655);
+      for(const [x,y,z,r] of [[-25,15,-42,4.5],[28,18,-45,5],[-37,12,18,3.5],[30,16,26,4]]){
+        const island=mesh(parent,new T.IcosahedronGeometry(1,1),islandStone,x,y,z);
+        island.scale.set(r,r*.68,r*.8);
+        const lawn=mesh(parent,new T.SphereGeometry(1,16,8),islandGrass,x,y+r*.38,z);
+        lawn.scale.set(r*.9,r*.23,r*.74);
+      }
       trees(parent);flowers(parent);
       water(parent,5.2,110,3,-.23,0,0x318e91);
       const marble=material(0xe5ceaf,{roughness:.48}),gold=material(0xd3a658,{metalness:.35});
@@ -304,6 +311,11 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         }
       }
       mesh(parent,new T.TorusGeometry(2,.24,8,32,Math.PI),lightStone,3,4,gateZ);
+      // Receding tiers let the gate reveal different towers as the visitor moves.
+      for(const [x,z,r,h] of [[3,-30,5,15],[-4,-25,2.5,10],[10,-25,2.5,10],[-12,-34,3,9],[18,-34,3,9]]){
+        mesh(parent,new T.CylinderGeometry(r*.83,r,h,12),marble,x,h/2,z);
+        mesh(parent,new T.ConeGeometry(r*.95,h*.61,12),gold,x,h*1.305,z);
+      }
       const cliffs=material(0x736f60,{roughness:.96});
       instances(parent,new T.IcosahedronGeometry(1,1),cliffs,46,(p,i)=>{
         const side=i%2?1:-1,step=Math.floor(i/2);
@@ -312,14 +324,28 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       });
       const fall=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:{value:0}},
         vertexShader:'varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:`uniform float time;varying vec2 vUV;void main(){float lines=sin(vUV.x*145.+sin(vUV.y*20.+time*6.));
-          float mist=sin(vUV.y*55.+time*9.+vUV.x*10.);gl_FragColor=vec4(.65,.84,.86,.38+.13*lines+.09*mist);
+        fragmentShader:`uniform float time;varying vec2 vUV;void main(){float lines=sin(vUV.y*44.+sin(vUV.x*27.-time*7.));
+          float mist=sin(vUV.x*56.-time*9.+vUV.y*10.);gl_FragColor=vec4(.65,.84,.86,.38+.13*lines+.09*mist);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`});
       for(const [side,z,height,width] of [[-1,-5,1.65,2.4],[1,-11,1.75,2.8],[-1,-17,1.65,2]]){
-        const sheet=mesh(parent,new T.PlaneGeometry(width,height),fall,3+side*2.34,height/2-.22,z);
-        sheet.rotation.y=-side*1.37;
+        // Each channel starts on the bank, rounds the lip and drops into the river.
+        for(let strand=0;strand<6;strand++){
+          const offset=(strand-2.5)*width/6;
+          const lip=3+side*(2.85+.14*Math.cos(strand*2));
+          const landing=lip-side*(1.3+.14*Math.sin(strand));
+          const curve=new T.CatmullRomCurve3([
+            new T.Vector3(lip+side*.58,height-.28,z+offset),
+            new T.Vector3(lip,height-.25,z+offset),
+            new T.Vector3(lip-side*.65,height*.63,z+offset*.96),
+            new T.Vector3(landing,-.24,z+offset*1.08)
+          ]);
+          mesh(parent,new T.TubeGeometry(curve,14,width/13,7,false),fall);
+        }
+        const foam=mesh(parent,new T.TorusGeometry(.66,.055,6,28),lightStone,3+side*1.4,-.16,z);
+        foam.rotation.x=-Math.PI/2;
+        motions.push({parent,tick:t=>{const pulse=1+.15*Math.sin(t*2+z);foam.scale.set(pulse,1.3*pulse,.65);}});
       }
       motions.push({parent,tick:t=>fall.uniforms.time.value=t});
     } else {
