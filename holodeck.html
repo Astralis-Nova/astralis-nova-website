@@ -1899,12 +1899,20 @@ for(let i=0;i<pageUV.count;i++) pageUV.setX(i,1-pageUV.getX(i));
 pageSurface.position.y=1.6;
 pageSurface.renderOrder=20;pageSurface.material.depthTest=false;pageSurface.material.depthWrite=false;
 pageGroup.add(pageSurface);
-function pageButton(title,x,action){
- const button=label(title);button.position.set(x,.46,-2.15);
- button.scale.set(.65,.17,1);button.userData.pageAction=action;
- button.renderOrder=21;button.material.depthTest=false;pageControls.push(button);pageGroup.add(button);return button;
+function pageButton(symbol,x,action){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#08172b';ctx.fillRect(0,0,128,128);
+ ctx.fillStyle='#e0f7ff';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font='bold 90px sans-serif';ctx.fillText(symbol,64,64);
+ const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+ const target=new T.Mesh(new T.PlaneGeometry(.20,.20),new T.MeshBasicMaterial({visible:false}));
+ target.position.set(x,2.62,-2.13);target.userData.pageAction=action;
+ const icon=new T.Sprite(new T.SpriteMaterial({map:texture,depthTest:false,depthWrite:false}));
+ icon.scale.set(.14,.14,1);icon.renderOrder=21;target.add(icon);
+ pageGroup.add(target);pageControls.push(target);
 }
-pageButton('UP',-.78,'up');pageButton('DOWN',0,'down');pageButton('NEXUS',.78,'back');
+pageButton('↑',.58,'up');pageButton('↓',.80,'down');pageButton('×',1.02,'back');
 const pageMessage=label('LOADING PAGE');
 pageMessage.renderOrder=22;pageMessage.material.depthTest=false;
 pageMessage.position.set(0,1.6,-2);pageGroup.add(pageMessage);
