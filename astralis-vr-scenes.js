@@ -248,14 +248,68 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
   }
   function buildFathers(parent,index) {
     sky(parent,index===0?0x25274f:0x7b92a5,index===0?0xd6c0b1:0xdfcdae);
-    ground(parent,index===0?0x60775c:0x9d8b70,.1);mountains(parent,index===0?0x657476:0x8e8777);
     if(index===0) {
-      photo(parent,world.regions[index].art,100,66,0,26,-78);trees(parent);flowers(parent);
-      water(parent,4,110,3,-.17,0,0x376b76);
-      const bridgeWood=wood();box(parent,6,.14,3.5,bridgeWood,3,.015,7);
-      for(const z of [5.3,8.7])box(parent,6,.09,.09,bridgeWood,3,.9,z);
-      for(const x of [0,2,4,6])for(const z of [5.3,8.7])box(parent,.1,.9,.1,bridgeWood,x,.45,z);
-      const cliff=material(0x8d9288);box(parent,6,9,4,cliff,3,4,-24);
+      const terrain=ground(parent,0x758455,.12);
+      const positions=terrain.geometry.attributes.position;
+      for(let i=0;i<positions.count;i++){
+        const distance=Math.abs(positions.getX(i)-3);
+        const channel=1-T.MathUtils.smoothstep(distance,1.9,3.1);
+        positions.setY(i,positions.getY(i)-channel*.95);
+      }
+      terrain.geometry.computeVertexNormals();
+      const nightSky=new T.ShaderMaterial({
+        side:T.BackSide,transparent:true,depthWrite:false,
+        uniforms:{stars:{value:texture('/assets/our-new-star/deep-universe.webp')}},
+        vertexShader:'varying vec2 sphereUV;void main(){sphereUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:`uniform sampler2D stars;varying vec2 sphereUV;
+          void main(){vec3 c=texture2D(stars,sphereUV).rgb;
+          gl_FragColor=vec4(c,smoothstep(.49,.70,sphereUV.y)*.86);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          }`
+      });
+      mesh(parent,new T.SphereGeometry(132,48,24),nightSky).renderOrder=-2;
+      projectedScenery(parent,world.regions[index].art);
+      trees(parent);flowers(parent);
+      water(parent,5.2,110,3,-.23,0,0x318e91);
+      const marble=material(0xe5ceaf,{roughness:.48}),gold=material(0xd3a658,{metalness:.35});
+      const lightStone=material(0xf7e4c2,{emissive:0xb37938,emissiveIntensity:.18});
+      function pavilion(x,z,r,h){
+        const bays=8;
+        mesh(parent,new T.CylinderGeometry(r*1.14,r*1.24,.28,32),marble,x,.07,z);
+        for(let n=0;n<bays;n++){
+          const a=n*Math.PI*2/bays,px=x+r*Math.cos(a),pz=z+r*Math.sin(a);
+          mesh(parent,new T.CylinderGeometry(.14,.19,h,12),marble,px,h/2,pz);
+          mesh(parent,new T.CylinderGeometry(.26,.18,.21,12),gold,px,h-.1,pz);
+        }
+        mesh(parent,new T.CylinderGeometry(r*1.1,r*1.13,.24,32),marble,x,h,z);
+        const dome=mesh(parent,new T.SphereGeometry(r*1.09,32,12,0,Math.PI*2,0,Math.PI/2),lightStone,x,h+.1,z);
+        dome.scale.y=.65;
+      }
+      pavilion(-9,-3,2.7,4.1);pavilion(11,-10,2,3.2);
+      box(parent,6,.16,3.5,marble,3,.025,7);
+      for(const z of [5.3,8.7]){
+        box(parent,6,.12,.19,marble,3,.91,z);
+        for(let x=.15;x<6;x+=.48)mesh(parent,new T.CylinderGeometry(.085,.11,.78,8),marble,x,.46,z);
+      }
+      // The river leads to the illuminated gateway in the original garden.
+      const gateZ=-13;
+      for(const side of [-1,1]){
+        const x=3+side*2;
+        box(parent,.46,4,.85,marble,x,2,gateZ);
+        for(let n=0;n<4;n++){
+          const tx=x+side*(1.7+n*1.8),height=7-n*.8;
+          box(parent,1.7,height,2.7,marble,tx,height/2,gateZ-3);
+          mesh(parent,new T.ConeGeometry(.94,2.4,8),gold,tx,height+1.2,gateZ-3);
+        }
+      }
+      mesh(parent,new T.TorusGeometry(2,.24,8,32,Math.PI),lightStone,3,4,gateZ);
+      const cliffs=material(0x736f60,{roughness:.96});
+      instances(parent,new T.IcosahedronGeometry(1,1),cliffs,46,(p,i)=>{
+        const side=i%2?1:-1,step=Math.floor(i/2);
+        p.position.set(3+side*(3.6+.55*Math.sin(step)),.38,-20+step*1.1);
+        p.scale.set(1.65,1.15+.55*Math.cos(step*.6),1.6);p.rotation.y=i*1.71;
+      });
       const fall=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:{value:0}},
         vertexShader:'varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader:`uniform float time;varying vec2 vUV;void main(){float lines=sin(vUV.x*145.+sin(vUV.y*20.+time*6.));
@@ -263,9 +317,13 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`});
-      mesh(parent,new T.PlaneGeometry(4.5,8.8),fall,3,4.4,-21.9);
+      for(const [side,z,height,width] of [[-1,-5,1.65,2.4],[1,-11,1.75,2.8],[-1,-17,1.65,2]]){
+        const sheet=mesh(parent,new T.PlaneGeometry(width,height),fall,3+side*2.34,height/2-.22,z);
+        sheet.rotation.y=-side*1.37;
+      }
       motions.push({parent,tick:t=>fall.uniforms.time.value=t});
     } else {
+      ground(parent,0x9d8b70,.1);mountains(parent,0x8e8777);
       const rock=material(0x9c8b75,{flatShading:true});
       instances(parent,new T.IcosahedronGeometry(1,1),rock,13,(p,i)=>{
         const a=i*Math.PI/12;p.position.set(Math.cos(a)*4.7,Math.sin(a)*5,-7.8);
