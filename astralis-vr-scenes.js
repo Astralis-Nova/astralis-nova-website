@@ -644,7 +644,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         const dorsal=Math.cos(theta),diamond=Math.abs((u*12)%1-.5)*2+(1-dorsal)*.83;
         let tone=dorsal<-.3?0xb3a184:rattler?(diamond<.53?0x4b3e33:diamond<.72?0xc4b399:0x8e8070):(diamond<.78?0x39372d:0x958d72);
         if(rattler&&u>.79)tone=u>.94?0xad9370:Math.floor(u*62)%2?0x302e2c:0xd5cdbd;
-        const c=new T.Color(tone);colors.push(c.r,c.g,c.b);
+        const c=new T.Color(tone);if(rattler && u<.79)c.multiplyScalar(.91+.12*(.5+.5*Math.sin(k*17.3+side*8.1)));colors.push(c.r,c.g,c.b);
         if(k<rings){const a=k*sides+side,b=k*sides+(side+1)%sides;indices.push(a,b,a+sides,b,b+sides,a+sides);}
       }
       const geo=new T.BufferGeometry();geo.setIndex(indices);
@@ -658,12 +658,12 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         for(let k=0;k<=rings;k++){
           const u=k/rings,a=lead-u*(rattler?.25:.35),wave=a*28-travel*15+.28*Math.sin(t*1.6-u*5);
           const tail=rattler?Math.max(0,(u-.83)/.17):0;
-          const amplitude=rattler?.34+.055*Math.sin(a*11):.26;
-          const radius=8+n*3+amplitude*Math.sin(wave)+tail*.019*Math.sin(t*24);
+          const amplitude=rattler?.28+.055*Math.sin(a*11):.26;
+          const radius=8+n*3+amplitude*Math.sin(wave)+tail*.038*Math.sin(t*53);
           const x=radius*Math.cos(a),z=radius*Math.sin(a);
-          const floorY=washHeight(x,z)+.007+tail*.045;
+          const floorY=washHeight(x,z)+.007+tail*.079;
           const normal=a-Math.atan2(amplitude*28*Math.cos(wave)+(rattler?.605*Math.cos(a*11)*Math.sin(wave):0),radius);
-          let girth=(rattler?.075:.047)*Math.min(1,(1-u)*4+.025);
+          let girth=(rattler?.085:.047)*Math.min(1,(1-u)*4+.025);
           if(u<.13){
             const jaw=Math.sin(Math.min(1,u/.065)*Math.PI);
             girth*=u===0?.30:.58+jaw*(rattler?.76:.42);
@@ -685,7 +685,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     {
 
       // Enlarged illustrative workers; the source log keeps species identification tentative.
-      const antGroup=new T.Group();antGroup.scale.setScalar(.52);antGroup.position.set(0,-.035,-.56);parent.add(antGroup);
+      const antGroup=new T.Group();antGroup.scale.setScalar(.52);antGroup.position.set(0,0,-.56);parent.add(antGroup);
       const ants=new T.InstancedMesh(new T.SphereGeometry(.065,7,5),material(0x342f29),36*3);
       const antEyes=new T.InstancedMesh(new T.SphereGeometry(.013,6,4),material(0x15120f),72);
       antEyes.frustumCulled=false;antGroup.add(antEyes);
@@ -697,26 +697,27 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       const legStart=new T.Vector3(),legEnd=new T.Vector3(),direction=new T.Vector3(),up=new T.Vector3(0,1,0);
       motions.push({parent,tick:t=>{
         for(let i=0;i<36;i++) {
-          const x=((i*.45+t*.23)%16)-8,z=-2+Math.sin(x*.7)*.65;
+          const x=((i*.45+t*(.19+.065*Math.sin(i*3.2)))%16)-8,z=-2+Math.sin(x*.7)*.65+.085*Math.sin(i*2.1+x);
+          const ground=washHeight(x*.52,z*.52-.56)/.52;
           for(let body=0;body<3;body++) {
-            pose.position.set(x+body*.075,.08+Math.sin(t*14+i)*.008,z);pose.rotation.set(0,0,0);pose.scale.set(body===0?1.24:body===1?.72:.87,body===1?.47:.66,body===1?.55:.82);
+            pose.position.set(x+body*.075,ground+.08+Math.sin(t*14+i)*.008,z);pose.rotation.set(0,0,0);pose.scale.set(body===0?1.24:body===1?.72:.87,body===1?.47:.66,body===1?.55:.82);
             pose.updateMatrix();ants.setMatrixAt(i*3+body,pose.matrix);
           }
           for(let side=0;side<2;side++){
-            pose.position.set(x+.17,.099+Math.sin(t*14+i)*.008,z+(side?1:-1)*.043);
+            pose.position.set(x+.17,ground+.099+Math.sin(t*14+i)*.008,z+(side?1:-1)*.043);
             pose.rotation.set(0,0,0);pose.scale.setScalar(1);pose.updateMatrix();antEyes.setMatrixAt(i*2+side,pose.matrix);
           }
           antEyes.instanceMatrix.needsUpdate=true;
           for(let l=0;l<6;l++){
             const side=l%2?1:-1,row=Math.floor(l/2)-1;
-            legStart.set(x+.075+row*.026,.079,z+side*.023);
-            legEnd.set(x+.075+row*.098+.029*Math.sin(t*12+i+(row+Number(side>0))*Math.PI),.012+.019*Math.max(0,Math.cos(t*12+i+(row+Number(side>0))*Math.PI)),z+side*.113);
+            legStart.set(x+.075+row*.026,ground+.079,z+side*.023);
+            legEnd.set(x+.075+row*.098+.029*Math.sin(t*12+i+(row+Number(side>0))*Math.PI),ground+.012+.019*Math.max(0,Math.cos(t*12+i+(row+Number(side>0))*Math.PI)),z+side*.113);
             direction.subVectors(legEnd,legStart);pose.position.copy(legStart).lerp(legEnd,.5);
             pose.scale.set(1,direction.length(),1);pose.quaternion.setFromUnitVectors(up,direction.normalize());
             pose.updateMatrix();legs.setMatrixAt(i*6+l,pose.matrix);
           }
           const fragment=.70+.25*Math.sin(i*2.4);
-          pose.position.set(x+.205,.109+.004*Math.sin(t*12+i),z);pose.scale.set(.7*fragment,fragment,.10);pose.rotation.set(.25+.13*Math.sin(i),0,.55+.09*Math.sin(t*9+i));pose.updateMatrix();leaves.setMatrixAt(i,pose.matrix);
+          pose.position.set(x+.205,ground+.109+.004*Math.sin(t*12+i),z);pose.scale.set(.7*fragment,fragment,.10);pose.rotation.set(.25+.13*Math.sin(i),0,.55+.09*Math.sin(t*9+i));pose.updateMatrix();leaves.setMatrixAt(i,pose.matrix);
         }
         legs.instanceMatrix.needsUpdate=ants.instanceMatrix.needsUpdate=leaves.instanceMatrix.needsUpdate=true;
       }});

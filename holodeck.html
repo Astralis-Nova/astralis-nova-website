@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.100</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.101</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
 // Keep the original Edinburgh greetings available while the full set renders.
 scottyClips.set(scottyLines.help, '/audio/scotty/line-3.wav');
 scottyClips.set(scottyLines.hello, '/audio/scotty/line-0.wav');
@@ -11,7 +11,7 @@ import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {createStarField,createDeepSpace} from '/astralis-vr-space.js?v=036.1.66';
 import {vrWorlds,worldForPath,requestedWorld,regionFor} from '/astralis-vr-worlds.js?v=036.1.65';
-import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.100';
+import {createSpatialWorld} from '/astralis-vr-scenes.js?v=036.1.101';
 import {readStick,walkDisplacement,createViewerPose} from '/astralis-vr-controls.js?v=036.1.38';
 import {buildSaguaros,toonSurfaceDetail} from '/astralis-vr-toon.js?v=036.1.38';
 import {createDockRoadster} from '/astralis-vr-roadster.js?v=036.1.38';
@@ -1442,14 +1442,14 @@ destinations.forEach((world,i)=>{
 });
 // More distant bodies keep their established places in the wider star field.
 const distantPlanets=[
-  ['Amethyst World','toon',0xb992d6],['Music Player','faith',0xa5dbff,'/player/'],
+  ['Amethyst World','toon',0xb992d6],null,
   ['Astralis Home','astralis35',0xffffff,'/'],['Gas Giant','first',0xffd4ab],
   ['Mars','wild',0xefab91],['Ringed World','silver-032',0xffffff],['Lunar World','earth-moon',0xa8a7a3],
   ['Diamond World','faith',0xa1dfe5],['Volcanic World','wild',0xdb715f],['Ice World','ice',0xc0e2ff]
 ];
-distantPlanets.forEach(([name,surface,tint,url],i)=>addPlanet({name,surface,tint,
+distantPlanets.forEach((planet,i)=>{if(!planet)return;const [name,surface,tint,url]=planet;addPlanet({name,surface,tint,
   destination:url?{galaxy:true,url,name}:null,phase:(i+.67)*2.399963,distance:66+(i%4)*8,
-  height:name==='Lunar World'?-38:[-22,9,35,-8][i%4],radius:2.3+i%3,tilt:.17+i*.04,spin:.028+i*.002,rate:.004,rings:name==='Ringed World'}));
+  height:name==='Lunar World'?-38:[-22,9,35,-8][i%4],radius:2.3+i%3,tilt:.17+i*.04,spin:.028+i*.002,rate:.004,rings:name==='Ringed World'});});
 function positionPlanets(time){
   for(const body of bodies){
     const angle=body.phase+time*body.rate;
@@ -1571,8 +1571,39 @@ window.addEventListener('click',unlockVoiceAudio,{capture:true});
 window.addEventListener('click',()=>piperLine(novaHelpText),{once:true});
 const menuGuide="Say Nova, help to hear my commands, or choose Text and type help to read them. Choose Voice to speak to me, or Text to type a command. Choose Nexus to browse destinations and ship controls. For a ride, Captain, look for Scotty, the blue orb circling the transporter pad. Step onto the pad and say, Scotty, beam me to Wild Encounters. Or try, Scotty, beam me to a random planet.";
 const novaWelcome="Welcome aboard, Captain. My name is Nova. Select the purple orb and choose Voice to give me a command. Try saying, Nova, where am I? Nova, Wild Encounters. Or Nova, return to ship. Say Nova, help for more commands.";
-let scottyPlayback=false, scottyVisits=0, nextScottyJoke=0;
-const scottyJokes=[scottyLines.j1,scottyLines.j2,scottyLines.j3,scottyLines.j4];
+let scottyPlayback=false, scottyVisits=0;
+const extraScottyJokes=[
+ "I beamed a cactus aboard. First passenger to bring its own security detail.",
+ "The captain asked for a little space. I gave him the cargo bay. Apparently he meant five minutes.",
+ "I installed a level on the bridge. Now every argument ends with both sides being right.",
+ "I labeled the spare parts drawer. Now I just need a spare drawer for the labels.",
+ "My tea went through the transporter twice. It came back Earl Grey and a little dizzy.",
+ "I asked the ants for a repair estimate. Thirty-six engineers showed up to carry one leaf.",
+ "The captain asked for a faster lift. I put the slow music on at double speed.",
+ "Aye, the shields are at full strength. I tested them with yesterday's scones.",
+ "The ship passed inspection. I finally taught the warning light to blink in a reassuring manner.",
+ "I beamed my lunch ahead of me. Best reservation I ever made.",
+ "They asked me to cut the engine noise in half. I closed one ear.",
+ "I keep a spare compass on the bridge. It points straight at the nearest loud engineer.",
+ "The gravity failed at breakfast. My porridge is still on the ceiling, holding the spoon hostage.",
+ "I asked the replicator for a light snack. It gave me a bulb.",
+ "The captain asked how long repairs would take. I said two cups of tea. He brought me a smaller cup.",
+ "I sent a wrench to the observation deck. It was the only member of my crew who had never seen the stars."
+];
+extraScottyJokes.forEach((line,i)=>scottyClips.set(line,'/audio/scotty/joke-'+(i+5)+'.ogg'));
+const scottyJokes=[scottyLines.j1,scottyLines.j2,scottyLines.j3,scottyLines.j4,...extraScottyJokes];
+const jokeKey='astralis.scotty.jokes.v1';
+let recentJokes=[];
+try{const saved=JSON.parse(localStorage.getItem(jokeKey));if(Array.isArray(saved))recentJokes=[...new Set(saved.filter(i=>Number.isInteger(i)&&i>=0&&i<scottyJokes.length))];}catch{}
+function pickScottyJoke(){
+ const last=recentJokes[recentJokes.length-1];
+ if(recentJokes.length===scottyJokes.length)recentJokes=[];
+ const pool=scottyJokes.map((_,i)=>i).filter(i=>i!==last&&!recentJokes.includes(i));
+ const choice=pool[Math.floor(Math.random()*pool.length)];
+ recentJokes.push(choice);
+ try{localStorage.setItem(jokeKey,JSON.stringify(recentJokes));}catch{}
+ return scottyJokes[choice];
+}
 const annieClips=new Map(Object.entries({
   "Welcome aboard, Captain. My name is Nova. Select the purple orb and choose Voice to give me a command. Try saying, Nova, where am I? Nova, Wild Encounters. Or Nova, return to ship. Say Nova, help for more commands.": "https://resource2.heygen.ai/text_to_speech/be7a73f157e74db7aad63675d5dcc940/330290724a1b470fb63153f34d4c0183/id=073ce261a4584c95b7fd1412ab507bb0.wav",
   "Return to the ship before visiting the exterior deck.": "https://resource2.heygen.ai/text_to_speech/be7a73f157e74db7aad63675d5dcc940/330290724a1b470fb63153f34d4c0183/id=f634d6ee491b4f7c9d98fc528b28a518.wav",
@@ -1677,7 +1708,7 @@ async function speakNova(message,explicitPlayback=false,audioOnly=false){
        if(sequence!==voiceSequence)return;
        guideSpeaking=false;
        if(audioOnly && message===scottyLines.greet && ++scottyVisits%3===1 && onTransportPad && !beamFrom){
-         speakNova(scottyJokes[nextScottyJoke++%scottyJokes.length],false,true);
+         speakNova(pickScottyJoke(),false,true);
        }
      };
      await annieGreeting.play();
@@ -1801,6 +1832,7 @@ function directScottyTarget(words){
 function scottyCommand(words,exactDestination=null){
  if(beamFrom)return;
  const request=normalizePadSpeech(words).replace(/^(?:scott(?:y|ie)\s*)+/,'').trim();
+ if(/\bjokes?\b|make me laugh|another one/.test(request)){speakNova(pickScottyJoke(),true,true);return;}
  if(!request||/^(?:beam|transport|take) me here$/.test(request)){speakNova("Scotty here. Where to, Captain?",false,true);return;}
  if(/\bdream\s*board\b/.test(request)){speakNova(scottyLines.dream,false,true);return;}
  const target=request.replace(/^(?:please )?(?:beam|transport|take) (?:me|us) (?:back )?to (?:the )?/,'').replace(/ please$/,'');
