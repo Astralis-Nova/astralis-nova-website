@@ -2446,6 +2446,11 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
  paintMusic(scienceDetail,item[0]);paintMusic(scienceCredit,'ORIGINAL WORLD CONTENT');paintMusic(scienceData,'SELECT OPEN TO EXPLORE');
  const c=scienceRadar.material.map.image;c.width=1152;c.height=500;const g=c.getContext('2d');g.fillStyle='#07192b';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#439ac2';g.lineWidth=4;g.strokeRect(10,10,1132,480);g.textAlign='center';g.fillStyle='#9ce5ff';g.font='bold 52px system-ui';g.fillText(item[0],576,95,1050);g.fillStyle='#e7f5ff';g.font='38px system-ui';let line='',y=180;for(const word of item[1].split(' ')){const next=line?line+' '+word:word;if(g.measureText(next).width>1020&&line){g.fillText(line,576,y);y+=49;line=word;}else line=next;}if(line)g.fillText(line,576,y);scienceRadar.material.map.needsUpdate=true;
 }
+async function openWildStory(path){
+ const session=renderer.xr.getSession();
+ if(session)await session.end();
+ location.assign(path);
+}
 function worldStationAction(action){
  if(action==='close'){closeScience();return;}
  const w=activeWorld();if(!w||!worldStation)return;
@@ -2457,7 +2462,10 @@ function worldStationAction(action){
  if(Number.isInteger(dest)){travelWorld(w.id,dest);return;}
  if(dest?.world){travelWorld(dest.world,dest.region);return;}
  if(dest?.music){openMusic();return;}
- if(typeof dest==='string')openPage(dest.startsWith('/')?dest:w.path+dest);
+ if(typeof dest==='string'){
+  const path=dest.startsWith('/')?dest:w.path+dest;
+  if(w.id==='wild')openWildStory(path);else openPage(path);
+ }
 }
 function scienceAction(action){
    if(worldStation&&activeWorld()){worldStationAction(action);return;}
@@ -2843,7 +2851,7 @@ function activate(){
  if(data.originalPage){openPage(data.originalPage);return;}
  if(data.returnBridge){if(onToon)switchToon(false);else switchNativeWorld(null);return;}
  if(data.toonAction){if(data.toonAction==='back')switchToon(false);else setToonLevel((toonLevel+(data.toonAction==='next'?1:3))%4);return;}
- if(data.storyPath){openPage(data.storyPath);return;}
+ if(data.storyPath){if(activeWorld()?.id==='wild')openWildStory(data.storyPath);else openPage(data.storyPath);return;}
  if(data.advanceNotes){data.advanceNotes();return;}
  if(data.fieldClip){data.fieldClip(message=>speakNova(message));return;}
  if(data.reading){showNexus(true);speakNova(data.reading);return;}
