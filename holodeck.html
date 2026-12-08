@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.106</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astralis Holodeck</title><style>body{margin:0;background:#030814;color:#e2f4ff;font:16px system-ui}#hud{position:absolute;z-index:2;top:12px;left:12px;background:#071425dd;padding:14px;border:1px solid #487da5;border-radius:12px;max-width:340px}a{color:#92ddff}button{padding:8px}canvas{display:block}small{display:block}</style></head><body><div id="hud"><b>✦ ASTRALIS HOLODECK / 036.1.107</b><p id="status">Initializing bridge…</p><small>Left stick: walk. Right stick: turn 30°. Aim at a planet to see its name; select the globe to travel. Select the rotating hologram for music and radio. Select SC1–SC6 aboard the ship or on any world. World stations load local content. Approach the aft airlock to walk outside; tap a door on mobile. From the exterior deck select Engage EVA. In EVA use WASD and Q/E for altitude on desktop; in VR use left stick and right stick up/down. Return via Nexus. Select Nova for the Nexus. Movement pauses while the menu is open.</small><p><a href="/">Return home</a> · <a href="/player/">Music</a> · <button id="deckShortcut" type="button">Exterior deck</button> · <button id="evaShortcut" type="button">Engage EVA</button></p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script type="module">import {scottyLines,scottyClips} from './audio/scotty/dialogue.js?v=edinburgh-72';
 // Keep the original Edinburgh greetings available while the full set renders.
 scottyClips.set(scottyLines.help, '/audio/scotty/line-3.wav');
 scottyClips.set(scottyLines.hello, '/audio/scotty/line-0.wav');
@@ -1429,8 +1429,26 @@ function addPlanet({name,surface,phase,distance,height,radius,tilt,spin,destinat
   if(destination){
     const caption=new T.Group();
     const world=vrWorlds[destination.worldId];
-    const halo=new T.Mesh(new T.RingGeometry(radius*1.10,radius*1.125,80),
-      new T.MeshBasicMaterial({color:world?.color||0xffe6b0,side:T.DoubleSide,transparent:true,opacity:.78,depthWrite:false}));
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;
+    const ctx=canvas.getContext('2d'),ringRadius=460;
+    ctx.translate(512,512);
+    ctx.lineWidth=7;ctx.strokeStyle='#'+new T.Color(world?.color||0xffe6b0).getHexString();
+    ctx.beginPath();ctx.arc(0,0,ringRadius,0,Math.PI*2);ctx.stroke();
+    ctx.font='600 62px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+    const letters=Array.from(name.toUpperCase());
+    const widths=letters.map(letter=>ctx.measureText(letter).width+3);
+    const sweep=widths.reduce((a,b)=>a+b,0)/ringRadius;
+    ctx.lineWidth=78;ctx.strokeStyle='rgba(8,20,32,.90)';
+    ctx.beginPath();ctx.arc(0,0,ringRadius,-Math.PI/2-sweep/2-.035,-Math.PI/2+sweep/2+.035);ctx.stroke();
+    let angle=-sweep/2;
+    ctx.fillStyle='#fff6df';
+    letters.forEach((letter,index)=>{
+      const step=widths[index]/ringRadius;
+      ctx.save();ctx.rotate(angle+step/2);ctx.fillText(letter,0,-ringRadius);ctx.restore();angle+=step;
+    });
+    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+    const halo=new T.Mesh(new T.PlaneGeometry(radius*2.55,radius*2.55),
+      new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,side:T.DoubleSide}));
     halo.onBeforeRender=(_renderer,_scene,camera)=>{
       halo.lookAt(camera.getWorldPosition(halo.userData.eye));halo.updateMatrixWorld();
     };
