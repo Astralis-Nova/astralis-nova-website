@@ -1913,6 +1913,10 @@ function pageButton(symbol,x,action){
  pageGroup.add(target);pageControls.push(target);
 }
 pageButton('↑',.58,'up');pageButton('↓',.80,'down');pageButton('×',1.02,'back');
+const livePageButton=label('OPEN LIVE SITE');
+livePageButton.position.set(.08,2.62,-2.13);livePageButton.scale.set(.69,.17,1);
+livePageButton.renderOrder=21;livePageButton.material.depthTest=false;
+livePageButton.userData.pageAction='live';pageGroup.add(livePageButton);pageControls.push(livePageButton);
 const pageMessage=label('LOADING PAGE');
 pageMessage.renderOrder=22;pageMessage.material.depthTest=false;
 pageMessage.position.set(0,1.6,-2);pageGroup.add(pageMessage);
@@ -1967,7 +1971,16 @@ function openPage(url){
   renderPage();
  };frame.src=url;document.body.prepend(frame);
 }
-function pageAction(action){
+async function pageAction(action){
+ if(action==='live'){
+  if(!pageFrame)return;
+  const url=pageFrame.contentWindow.location.href;
+  if(new URL(url).origin!==location.origin)return;
+  const session=renderer.xr.getSession();
+  if(session)await session.end();
+  location.assign(url);
+  return;
+ }
  if(action==='back'){closePage();showNexus(true);return;}
  pageFrame?.contentWindow.scrollBy({top:action==='up'?-570:570,behavior:'instant'});
  clearTimeout(pageTimer);renderPage();
