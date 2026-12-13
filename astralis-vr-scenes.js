@@ -1107,12 +1107,11 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       ['/scripture-nexus.html#life-restored',0xe68b61,.82,1.12,.32],
       ['/scripture-nexus.html#guidance',0x68bdec,.76,1.30,.16],
       ['/scripture-nexus.html#books',0xe4be60,1.02,1.02,.30],
-      ['/beyond-the-grave.html',0xab83eb,.80,1.20,.23]
+      ['/scripture-nexus.html#discover',0xab83eb,.80,1.20,.23]
     ];
     library.forEach(([path,color,width,height,depth],index)=>{
       const orbit=new T.Group();parent.add(orbit);
-      const titles=['Paths of Wisdom','Life Restored','Life Guidance','Book Explorer','Beyond the Grave'];
-      const subtitles=['Explore paths of faith and wisdom','Ten accounts of life restored','Bring a question to Scripture','Choose a book, chapter and verse','Explore the resurrection accounts'];
+      const titles=['Paths of Wisdom','Life Restored','Life Guidance','Book Explorer','Discover'];
       const leathers=['#154740','#743b42','#223e69','#674023','#403255'];
       const gold='#e6c48b', art=document.createElement('canvas');
       art.width=512;art.height=704;
@@ -1146,7 +1145,6 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
         ink.beginPath();ink.arc(-35,-85,24,.2,2.7);ink.stroke();
       }
       ink.restore();ink.textAlign='center';ink.font='bold 44px Georgia';ink.fillText(titles[index],256,493,410);
-      ink.font='italic 25px Georgia';ink.fillText(subtitles[index],256,548,405);
       const map=new T.CanvasTexture(art);map.colorSpace=T.SRGBColorSpace;textures.add(map);
       const cover=material(leathers[index],{roughness:.72});
       mesh(orbit,new T.PlaneGeometry(width,height),material(0xffffff,{map}),0,0,depth/2+.052);
