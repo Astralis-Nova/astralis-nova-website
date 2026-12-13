@@ -1112,7 +1112,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     library.forEach(([path,color,width,height,depth],index)=>{
       const orbit=new T.Group();parent.add(orbit);
       const titles=['Paths of Wisdom','Life Restored','Life Guidance','Book Explorer','Beyond the Grave'];
-      const subtitles=['Trails under one sky','The dawn at Bethany','Beside still waters','An atlas of scripture','Stars beyond dusk'];
+      const subtitles=['Explore paths of faith and wisdom','Ten accounts of life restored','Bring a question to Scripture','Choose a book, chapter and verse','Explore the resurrection accounts'];
       const leathers=['#154740','#743b42','#223e69','#674023','#403255'];
       const gold='#e6c48b', art=document.createElement('canvas');
       art.width=512;art.height=704;
@@ -1162,7 +1162,15 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       box(orbit,.09,height+.07,depth+.10,cover,-width/2,0,0);
       for(let band=0;band<=index;band++)
         box(orbit,.14,.035,depth+.12,material(0xc99b54),-width/2,(band-(index/2))*.16,0);
-      mesh(orbit,new T.TorusGeometry(.98,.012,6,72),new T.MeshBasicMaterial({color}),0,0,0);
+      // Feather the light on both sides of the thin core, as on the Nexus orb.
+      const haloMaterial=new T.ShaderMaterial({
+        uniforms:{tint:{value:new T.Color(color)},strength:{value:.4}},
+        vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+        fragmentShader:'uniform vec3 tint;uniform float strength;varying vec2 vUv;void main(){float d=abs(length(vUv-.5)*2.36-.98);float a=exp(-d*35.)*strength;gl_FragColor=vec4(tint,a);}',
+        transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide
+      });
+      mesh(orbit,new T.PlaneGeometry(2.36,2.36),haloMaterial,0,0,0);
+      mesh(orbit,new T.TorusGeometry(.98,.010,6,96),new T.MeshBasicMaterial({color}),0,0,0);
       const veil=new T.MeshBasicMaterial({color,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending});
       const ribbons=[];
       for(let j=0;j<2;j++){
@@ -1173,6 +1181,7 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       hit.userData.storyPath=path;exhibits.push(hit);
       hit.userData.bookGlow=veil;
       const move=t=>{
+        haloMaterial.uniforms.strength.value=(.38+veil.opacity)*(.90+.10*Math.sin(t*1.6+index));
         const angle=index*Math.PI*2/library.length+t*.045;
         orbit.position.set(8*Math.sin(angle),2+.38*Math.sin(angle*2),31-4.2*Math.cos(angle));
         orbit.rotation.y=Math.atan2(-orbit.position.x,20-orbit.position.z);
