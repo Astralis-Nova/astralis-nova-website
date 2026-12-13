@@ -1101,56 +1101,41 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     readingStand(parent,2.5,0,'Sandy’s Angels','Sandy’s Angels is one of the restored First Orbit memories. Its original MIDI file is angelswatching.mid.');
   }
   function buildReadingHall(parent) {
-    sky(parent,0x070c26,0x916f75);
-    mountains(parent,0x57495d);
-    const limestone=material(0xc4ac89), slate=material(0x273b48);
-    const brass=material(0xc4964f,{metalness:.48,roughness:.36});
-    const parchment=material(0xe9d8aa), leather=material(0x6e3935);
-    const floor=mesh(parent,new T.CylinderGeometry(12,12.4,.5,64),limestone,0,-.25,1);
-    const inlay=new T.RingGeometry(7.75,7.84,80);
-    mesh(floor,inlay,brass,0,.255,0).rotation.x=-Math.PI/2;
-    // The open arcade frames the horizon while leaving the walking area clear.
-    for(let i=0;i<16;i++){
-      const angle=i*Math.PI/8;
-      const bay=new T.Group();parent.add(bay);
-      bay.position.set(10.8*Math.sin(angle),0,1+10.8*Math.cos(angle));bay.rotation.y=angle;
-      mesh(bay,new T.CylinderGeometry(.30,.43,4.4,12),limestone,0,2.2,0);
-      box(bay,.96,.25,.96,brass,0,4.4,0);
-      const nextAngle=(i+.5)*Math.PI/8;
-      const arch=mesh(parent,new T.TorusGeometry(2.11,.22,8,24,Math.PI),limestone,
-        10.59*Math.sin(nextAngle),4.42,1+10.59*Math.cos(nextAngle));
-      arch.rotation.y=nextAngle;
-    }
-    // Suspended armillary above the reading floor.
-    const sphere=new T.Group();parent.add(sphere);sphere.position.set(0,5.6,0);
-    for(let i=0;i<3;i++){
-      const hoop=mesh(sphere,new T.TorusGeometry(1.65+i*.09,.035,8,64),brass,0,0,0);
-      hoop.rotation.set(i*.82,.35+i*.72,.2);
-    }
-    mesh(sphere,new T.IcosahedronGeometry(.46,1),material(0x91ced1,{emissive:0x346268}),0,0,0);
-    motions.push({parent,tick:t=>{sphere.rotation.y=t*.075;}});
-    const stations=[
-      ['Paths of Wisdom','/paths-of-wisdom.html',0,-3.6],
-      ['Life Restored','/scripture-nexus.html#life-restored',-3.8,-2.0],
-      ['Life Guidance','/scripture-nexus.html#guidance',3.8,-2.0],
-      ['Book Explorer','/scripture-nexus.html#books',-5.6,1.6],
-      ['Beyond the Grave','/beyond-the-grave.html',5.6,1.6]
+    sky(parent,0x040720,0x282247);
+    const library=[
+      ['/paths-of-wisdom.html',0x4fca9c,.95,1.18,.20],
+      ['/scripture-nexus.html#life-restored',0xe68b61,.82,1.12,.32],
+      ['/scripture-nexus.html#guidance',0x68bdec,.76,1.30,.16],
+      ['/scripture-nexus.html#books',0xe4be60,1.02,1.02,.30],
+      ['/beyond-the-grave.html',0xab83eb,.80,1.20,.23]
     ];
-    for(const [title,path,x,z] of stations){
-      const stand=new T.Group();parent.add(stand);stand.position.set(x,0,z);
-      stand.rotation.y=Math.atan2(-x,5-z);
-      mesh(stand,new T.CylinderGeometry(.62,.78,.18,16),slate,0,.09,0);
-      mesh(stand,new T.CylinderGeometry(.29,.42,.91,12),limestone,0,.62,0);
-      const book=new T.Group();stand.add(book);book.position.set(0,1.12,0);book.rotation.x=.24;
-      for(const side of [-1,1]){
-        const leaf=new T.Group();book.add(leaf);leaf.rotation.z=side*.10;
-        box(leaf,.51,.055,.70,leather,side*.255,0,0);
-        const pages=box(leaf,.48,.075,.65,parchment,side*.25,.066,0);
-        pages.userData.storyPath=path;exhibits.push(pages);
+    library.forEach(([path,color,width,height,depth],index)=>{
+      const orbit=new T.Group();parent.add(orbit);
+      const cover=material(color,{roughness:.66});
+      box(orbit,width, height,depth,material(0xf1dec0),0,0,0);
+      for(const side of [-1,1])box(orbit,width+.06,height+.07,.05,cover,0,0,side*(depth/2+.025));
+      box(orbit,.09,height+.07,depth+.10,cover,-width/2,0,0);
+      for(let band=0;band<=index;band++)
+        box(orbit,.14,.035,depth+.12,material(0xc99b54),-width/2,(band-(index/2))*.16,0);
+      mesh(orbit,new T.TorusGeometry(.98,.012,6,72),new T.MeshBasicMaterial({color}),0,0,0);
+      const veil=new T.MeshBasicMaterial({color,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending});
+      const ribbons=[];
+      for(let j=0;j<2;j++){
+        const ribbon=mesh(orbit,new T.TorusGeometry(1.01+j*.055,.032,6,60,Math.PI*1.45),veil,0,0,0);
+        ribbon.rotation.x=.22+j*.25;ribbons.push(ribbon);
       }
-      readingStand(stand,0,-.48,title,'');
-      exhibits[exhibits.length-1].userData.storyPath=path;
-    }
+      const hit=mesh(orbit,new T.SphereGeometry(1,16,12),new T.MeshBasicMaterial({visible:false}),0,0,0);
+      hit.userData.storyPath=path;exhibits.push(hit);
+      hit.userData.bookGlow=veil;
+      const move=t=>{
+        const angle=index*Math.PI*2/library.length+t*.045;
+        orbit.position.set(8*Math.sin(angle),2+.38*Math.sin(angle*2),20-4.2*Math.cos(angle));
+        orbit.rotation.y=Math.atan2(-orbit.position.x,20-orbit.position.z);
+        orbit.rotation.z=.09*Math.sin(angle);
+        ribbons.forEach((r,j)=>r.rotation.z=t*.19+j*Math.PI);
+      };
+      move(0);motions.push({parent,tick:move});
+    });
   }
   function buildFaithArchive(parent) {
     sky(parent,0x090e26,0x504764);
