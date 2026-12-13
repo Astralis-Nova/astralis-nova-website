@@ -1111,7 +1111,52 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     ];
     library.forEach(([path,color,width,height,depth],index)=>{
       const orbit=new T.Group();parent.add(orbit);
-      const cover=material(color,{roughness:.66});
+      const titles=['Paths of Wisdom','Life Restored','Life Guidance','Book Explorer','Beyond the Grave'];
+      const subtitles=['Trails under one sky','The dawn at Bethany','Beside still waters','An atlas of scripture','Stars beyond dusk'];
+      const leathers=['#154740','#743b42','#223e69','#674023','#403255'];
+      const gold='#e6c48b', art=document.createElement('canvas');
+      art.width=512;art.height=704;
+      const ink=art.getContext('2d');
+      ink.fillStyle=leathers[index];ink.fillRect(0,0,512,704);
+      // Repeatable fine grain and individually drawn emblems.
+      for(let i=0;i<9000;i++){
+        ink.fillStyle=i%2?'rgba(255,236,205,.065)':'rgba(12,6,0,.12)';
+        ink.fillRect((i*6719%9973)%512,(i*3779%9949)%704,2,2);
+      }
+      ink.strokeStyle=ink.fillStyle=gold;ink.lineWidth=3;
+      for(const m of [20,30])ink.strokeRect(m,m,512-2*m,704-2*m);
+      ink.save();ink.translate(256,290);
+      const line=(points)=>{ink.beginPath();points.forEach(([x,y],i)=>i?ink.lineTo(x,y):ink.moveTo(x,y));ink.stroke();};
+      const disc=(x,y,r)=>{ink.beginPath();ink.arc(x,y,r,0,Math.PI*2);ink.fill();};
+      if(index===0){
+        line([[-135,60],[-63,-46],[-10,16],[48,-76],[138,60]]);
+        line([[0,90],[30,66],[-12,48],[4,30]]);disc(-85,-85,10);
+      }else if(index===1){
+        disc(0,-52,28);line([[-135,64],[-60,-5],[10,40],[66,4],[136,64]]);
+        for(let i=0;i<9;i++){const t=Math.PI*i/8;line([[42*Math.cos(t),-52-42*Math.sin(t)],[62*Math.cos(t),-52-62*Math.sin(t)]]);}
+      }else if(index===2){
+        for(let i=0;i<4;i++){ink.beginPath();ink.moveTo(-130,16*i);ink.bezierCurveTo(-50,-70+16*i,45,66+16*i,130,-14+16*i);ink.stroke();}
+        line([[0,-42],[0,-105],[45,-52],[0,-52]]);
+      }else if(index===3){
+        for(let i=0;i<5;i++){ink.save();ink.rotate((i-2)*.24);ink.strokeRect(-18,-92,36,122);ink.restore();}
+        line([[-102,74],[0,92],[102,74]]);
+      }else{
+        const stars=[[-109,38],[-69,-32],[-10,-55],[44,-8],[112,-78]];
+        line(stars);for(const [x,y] of stars)disc(x,y,6);
+        ink.beginPath();ink.arc(-35,-85,24,.2,2.7);ink.stroke();
+      }
+      ink.restore();ink.textAlign='center';ink.font='bold 44px Georgia';ink.fillText(titles[index],256,493,410);
+      ink.font='italic 25px Georgia';ink.fillText(subtitles[index],256,548,405);
+      const map=new T.CanvasTexture(art);map.colorSpace=T.SRGBColorSpace;textures.add(map);
+      const cover=material(leathers[index],{roughness:.72});
+      mesh(orbit,new T.PlaneGeometry(width,height),material(0xffffff,{map}),0,0,depth/2+.052);
+      const brass=material(0xb48a50,{metalness:.65,roughness:.4});
+      if(index===0||index===3)for(const x of [-1,1])for(const y of [-1,1])
+        box(orbit,.12,.10,.04,brass,x*(width/2-.035),y*(height/2-.035),depth/2+.055);
+      if(index===1||index===3)for(const y of [-.31,.31])
+        box(orbit,.15,.045,depth+.13,brass,width/2-.035,y,0);
+      for(let i=1;i<7;i++)box(orbit,.009,height*.97,.003,cover,width/2,0,depth*(i/7-.5));
+
       box(orbit,width, height,depth,material(0xf1dec0),0,0,0);
       for(const side of [-1,1])box(orbit,width+.06,height+.07,.05,cover,0,0,side*(depth/2+.025));
       box(orbit,.09,height+.07,depth+.10,cover,-width/2,0,0);
@@ -1129,8 +1174,9 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
       hit.userData.bookGlow=veil;
       const move=t=>{
         const angle=index*Math.PI*2/library.length+t*.045;
-        orbit.position.set(8*Math.sin(angle),2+.38*Math.sin(angle*2),20-4.2*Math.cos(angle));
+        orbit.position.set(8*Math.sin(angle),2+.38*Math.sin(angle*2),31-4.2*Math.cos(angle));
         orbit.rotation.y=Math.atan2(-orbit.position.x,20-orbit.position.z);
+        orbit.rotation.y+=.23*Math.sin(angle*2);
         orbit.rotation.z=.09*Math.sin(angle);
         ribbons.forEach((r,j)=>r.rotation.z=t*.19+j*Math.PI);
       };
