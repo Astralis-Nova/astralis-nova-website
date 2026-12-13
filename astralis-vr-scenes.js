@@ -1101,16 +1101,56 @@ export function createSpatialWorld(T,world,loader=new T.TextureLoader(), wildlif
     readingStand(parent,2.5,0,'Sandy’s Angels','Sandy’s Angels is one of the restored First Orbit memories. Its original MIDI file is angelswatching.mid.');
   }
   function buildReadingHall(parent) {
-    sky(parent,0x191734,0xa78d83);ground(parent,0x5c5260,.03);
-    projectedScenery(parent,world.regions[0].art);
-    const stone=material(0xb8a088),gold=material(0xd2ad61);
-    for(const x of [-8,8])for(const z of [-6,0,6]){
-      mesh(parent,new T.CylinderGeometry(.40,.52,4.8,16),stone,x,2.4,z);
-      box(parent,1.25,.3,1.25,gold,x,4.8,z);
+    sky(parent,0x070c26,0x916f75);
+    mountains(parent,0x57495d);
+    const limestone=material(0xc4ac89), slate=material(0x273b48);
+    const brass=material(0xc4964f,{metalness:.48,roughness:.36});
+    const parchment=material(0xe9d8aa), leather=material(0x6e3935);
+    const floor=mesh(parent,new T.CylinderGeometry(12,12.4,.5,64),limestone,0,-.25,1);
+    const inlay=new T.RingGeometry(7.75,7.84,80);
+    mesh(floor,inlay,brass,0,.255,0).rotation.x=-Math.PI/2;
+    // The open arcade frames the horizon while leaving the walking area clear.
+    for(let i=0;i<16;i++){
+      const angle=i*Math.PI/8;
+      const bay=new T.Group();parent.add(bay);
+      bay.position.set(10.8*Math.sin(angle),0,1+10.8*Math.cos(angle));bay.rotation.y=angle;
+      mesh(bay,new T.CylinderGeometry(.30,.43,4.4,12),limestone,0,2.2,0);
+      box(bay,.96,.25,.96,brass,0,4.4,0);
+      const nextAngle=(i+.5)*Math.PI/8;
+      const arch=mesh(parent,new T.TorusGeometry(2.11,.22,8,24,Math.PI),limestone,
+        10.59*Math.sin(nextAngle),4.42,1+10.59*Math.cos(nextAngle));
+      arch.rotation.y=nextAngle;
     }
-    readingStand(parent,-3,0,'Life Restored','John 11 tells of Jesus calling Lazarus from the tomb at Bethany. Ask Nova for Bethany to visit that scene.');
-    readingStand(parent,0,-2,'Life Guidance','Psalm 23 uses the image of a shepherd leading beside still waters and accompanying the traveler through a dark valley.');
-    readingStand(parent,3,0,'Book Explorer','The Scripture Nexus organizes its reading library into 39 Old Testament books and 27 New Testament books.');
+    // Suspended armillary above the reading floor.
+    const sphere=new T.Group();parent.add(sphere);sphere.position.set(0,5.6,0);
+    for(let i=0;i<3;i++){
+      const hoop=mesh(sphere,new T.TorusGeometry(1.65+i*.09,.035,8,64),brass,0,0,0);
+      hoop.rotation.set(i*.82,.35+i*.72,.2);
+    }
+    mesh(sphere,new T.IcosahedronGeometry(.46,1),material(0x91ced1,{emissive:0x346268}),0,0,0);
+    motions.push({parent,tick:t=>{sphere.rotation.y=t*.075;}});
+    const stations=[
+      ['Paths of Wisdom','/paths-of-wisdom.html',0,-3.6],
+      ['Life Restored','/scripture-nexus.html#life-restored',-3.8,-2.0],
+      ['Life Guidance','/scripture-nexus.html#guidance',3.8,-2.0],
+      ['Book Explorer','/scripture-nexus.html#books',-5.6,1.6],
+      ['Beyond the Grave','/beyond-the-grave.html',5.6,1.6]
+    ];
+    for(const [title,path,x,z] of stations){
+      const stand=new T.Group();parent.add(stand);stand.position.set(x,0,z);
+      stand.rotation.y=Math.atan2(-x,5-z);
+      mesh(stand,new T.CylinderGeometry(.62,.78,.18,16),slate,0,.09,0);
+      mesh(stand,new T.CylinderGeometry(.29,.42,.91,12),limestone,0,.62,0);
+      const book=new T.Group();stand.add(book);book.position.set(0,1.12,0);book.rotation.x=.24;
+      for(const side of [-1,1]){
+        const leaf=new T.Group();book.add(leaf);leaf.rotation.z=side*.10;
+        box(leaf,.51,.055,.70,leather,side*.255,0,0);
+        const pages=box(leaf,.48,.075,.65,parchment,side*.25,.066,0);
+        pages.userData.storyPath=path;exhibits.push(pages);
+      }
+      readingStand(stand,0,-.48,title,'');
+      exhibits[exhibits.length-1].userData.storyPath=path;
+    }
   }
   function buildFaithArchive(parent) {
     sky(parent,0x090e26,0x504764);
