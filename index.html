@@ -362,8 +362,9 @@
     .thought-constellation-node::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:11px;transform:translate(-50%,-50%);border-radius:50%;background:#d98aff;box-shadow:0 0 8px #e099ff,0 0 18px #6feaff,0 0 28px rgba(198,91,255,.72);animation:thought-secret-pulse 3.2s ease-in-out infinite}
     .thought-memory-hotspot{left:70.5%;top:28.5%}
     .thought-memory-left{left:18%;top:56%;opacity:.36}
-    .thought-memory-bottom{left:50%;top:80.5%;opacity:.36}
+    .thought-memory-bottom{left:50%;top:80.5%;opacity:1}
     .thought-memory-left::after,.thought-memory-bottom::after{width:8px;height:8px;box-shadow:0 0 7px #d995ff,0 0 16px rgba(94,226,255,.68),0 0 24px rgba(177,70,255,.48)}
+    .thought-memory-bottom::after{width:14px;height:14px;background:#f2deff;box-shadow:0 0 0 3px #130c2e,0 0 12px #e099ff,0 0 24px #6feaff;animation:none}
     .thought-constellation-node.tap-ack::after,.thought-constellation-node.sequence-lit::after{background:#fff;box-shadow:0 0 10px #fff,0 0 24px #7ff3ff,0 0 38px #d55cff}
     .thought-constellation-node:focus-visible{outline:none}
     .thought-constellation-trace{position:absolute;z-index:6;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;opacity:0;transition:opacity .22s ease}
