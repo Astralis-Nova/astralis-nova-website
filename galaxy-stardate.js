@@ -1,3 +1,5 @@
+import { startHourglass } from './astralis-hourglass.js?v=1';
+
 const TIME_ZONE = 'America/Phoenix';
 const calendar = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, year: 'numeric', month: 'numeric', day: 'numeric' });
 
@@ -14,6 +16,7 @@ function startClock() {
   const stardate = document.getElementById('galaxyStardateValue');
   const clock = document.getElementById('galaxyArizonaTime');
   const date = document.getElementById('galaxyArizonaDate');
+  const renderHourglass = startHourglass(document.getElementById('hourglass'));
   const timeFormat = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
   const dateFormat = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, month: 'short', day: 'numeric', year: 'numeric' });
   let anchor = { epoch: Date.now(), monotonic: performance.now() };
@@ -29,6 +32,7 @@ function startClock() {
     clock.dateTime = iso;
     date.textContent = dateFormat.format(instant);
     date.dateTime = iso;
+    renderHourglass(instant.getTime());
   }
 
   async function synchronize() {

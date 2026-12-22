@@ -1,0 +1,20 @@
+/* The sand and stardate share a quiet, non-interactive corner of the hero. */
+.hero-timekeepers{position:relative;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;width:min(420px,100%);max-width:100%;margin:0 0 22px auto}
+.hero-timekeepers .galaxy-stardate{position:static;inset:auto;margin:0;max-width:100%}
+.hourglass-beacon{display:flex;gap:10px;align-items:center;min-width:0;padding:8px 10px;border:1px solid #7bcfff38;border-radius:12px;background:linear-gradient(135deg,#071425e8,#07142580);color:#eaf7ff;box-shadow:inset 0 0 22px #83d7ff08;text-shadow:0 1px 8px #050916}
+.hourglass-vessel{flex:0 0 52px;width:52px;height:78px;overflow:visible;transform-origin:center;filter:drop-shadow(0 0 7px #7acfff22)}
+.hourglass-copy{min-width:0;text-align:left}
+.hourglass-label{display:block;color:#a8dbff;font:700 8px/1.5 system-ui,sans-serif;letter-spacing:.12em;white-space:nowrap}
+.hourglass-remaining{display:block;margin:4px 0 2px;color:#ffe5b0;font:500 23px/1.1 ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums}
+.hourglass-caption,.hourglass-period{display:block;color:#b6c6db;font:400 9px/1.6 system-ui,sans-serif}
+.hourglass-period{margin-top:3px;color:#89abc4;font-size:8px}
+.hourglass-stream{animation:hourglassGrains 1s linear infinite}
+.hourglass-vessel.is-turning{animation:hourglassTurn .9s cubic-bezier(.45,.05,.35,1) both}
+.hourglass-vessel.is-turning .hourglass-stream{opacity:0}
+@keyframes hourglassGrains{to{stroke-dashoffset:-8}}
+@keyframes hourglassTurn{from{transform:rotate(0)}to{transform:rotate(180deg)}}
+@media(max-width:1050px){.hero-timekeepers{position:relative;inset:auto;width:min(420px,100%);max-width:100%;margin:0 0 22px auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hero-timekeepers .galaxy-stardate{width:auto}}
+@media(max-width:460px){.hero-timekeepers{gap:8px}.hourglass-beacon{gap:6px;padding:8px 6px}.hourglass-vessel{flex-basis:42px;width:42px;height:63px}.hourglass-label{font-size:7px;letter-spacing:.06em}.hourglass-remaining{font-size:21px}.hero-timekeepers .galaxy-stardate{padding-left:8px;padding-right:8px}.hero-timekeepers .galaxy-stardate-earth{gap:4px}.hero-timekeepers .galaxy-stardate-earth span{font-size:8px}.hero-timekeepers .galaxy-stardate-earth time{font-size:10px}}
+@media(max-width:340px){.hero-timekeepers{grid-template-columns:1fr}.hourglass-beacon{justify-content:center}.hero-timekeepers .galaxy-stardate{text-align:center}.hero-timekeepers .galaxy-stardate-earth{justify-content:center}}
+@media(prefers-reduced-motion:reduce){.hourglass-stream,.hourglass-vessel.is-turning{animation:none}}
+html[data-motion-paused] .hourglass-stream{animation-play-state:paused}

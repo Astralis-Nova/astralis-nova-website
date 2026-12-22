@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const loadModule = async path => import('data:text/javascript;base64,' + Buffer.from(await readFile(new URL(path, import.meta.url))).toString('base64'));
-const { stardateFor } = await loadModule('../galaxy-stardate.js');
+const { stardateFor } = await import('../galaxy-stardate.js');
 const { onRequest } = await loadModule('../functions/api/stardate.js');
 
 test('Stardate rolls over at Phoenix midnight, not UTC midnight', () => {
