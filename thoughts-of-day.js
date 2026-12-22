@@ -246,8 +246,8 @@
   const showConstellationProgress = step => {
     thoughtArt?.classList.add("constellation-active");
     thoughtArt?.setAttribute("data-constellation-step", String(step));
-    memoryHotspot?.classList.toggle("sequence-lit", step >= 3);
-    document.getElementById("thought-memory-left")?.classList.toggle("sequence-lit", step >= 5);
+    memoryHotspot?.classList.toggle("sequence-lit", step >= 1);
+    document.getElementById("thought-memory-left")?.classList.toggle("sequence-lit", step >= 3);
     document.getElementById("thought-memory-bottom")?.classList.toggle("sequence-lit", step >= 6);
   };
   const constellationLock = window.AstralisConstellationLock?.create({

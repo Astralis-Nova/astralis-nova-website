@@ -5,8 +5,8 @@ await import("../constellation-lock.js");
 
 const { create, PATTERN } = globalThis.AstralisConstellationLock;
 
-test("uses the private 3-2-1 constellation pattern", () => {
-  assert.deepEqual([...PATTERN], ["apex", "apex", "apex", "left", "left", "bottom"]);
+test("uses the private 1-2-3 constellation pattern", () => {
+  assert.deepEqual([...PATTERN], ["apex", "left", "left", "bottom", "bottom", "bottom"]);
 });
 
 test("opens only after the complete ordered sequence", () => {
@@ -27,8 +27,7 @@ test("a wrong node silently resets the sequence", () => {
   const lock = create({ onComplete: () => { completions += 1; } });
 
   lock.tap("apex");
-  lock.tap("apex");
-  assert.equal(lock.tap("left"), "reset");
+  assert.equal(lock.tap("bottom"), "reset");
   assert.equal(lock.getProgress(), 0);
 
   lock.tap("bottom");
@@ -55,7 +54,7 @@ test("the sequence expires after eight seconds", () => {
   });
 
   lock.tap("apex");
-  lock.tap("apex");
+  lock.tap("left");
   assert.equal(lock.getProgress(), 2);
   expiry();
   assert.equal(lock.getProgress(), 0);

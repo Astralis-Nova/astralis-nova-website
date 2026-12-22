@@ -1,7 +1,7 @@
 (function installAstralisConstellationLock(global) {
   "use strict";
 
-  const PATTERN = Object.freeze(["apex", "apex", "apex", "left", "left", "bottom"]);
+  const PATTERN = Object.freeze(["apex", "left", "left", "bottom", "bottom", "bottom"]);
 
   function create(options = {}) {
     const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 8000;
